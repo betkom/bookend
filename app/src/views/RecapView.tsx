@@ -105,7 +105,7 @@ export function RecapView() {
     const requests: { workId: string; urls: string[] }[] = JSON.parse(coverKey);
     setCoverBusy(requests.some((request) => request.urls.length));
     const result: Record<string, string> = {};
-    // A small worker pool keeps a long year's cover wall from flooding the network.
+    // A small worker pool keeps a long year's cover collage from flooding the network.
     const queue = [...requests];
     async function worker() {
       while (queue.length && !cancelled) {
@@ -174,7 +174,7 @@ export function RecapView() {
           <button disabled={!file || (card.id.startsWith('covers-') && coverBusy)} onClick={() => { if (file) { downloadFile(file); setMessage('Card downloaded.'); } }}>Download PNG</button>
           <p className="muted small">Tap the card edges or swipe to move through. Your final card is a summary you can share.</p>
           {coverBusy && <p role="status" className="small muted">Preparing cover images…</p>}
-          {!coverBusy && stats.finished.some((entry) => !entry.coverUrls?.some((url) => covers[url])) && <p className="small muted">Some covers are missing. Book titles appear instead.</p>}
+          {!coverBusy && stats.finished.some((entry) => !entry.coverUrls?.some((url) => covers[url])) && <p className="small muted">Some covers are missing. The collage shows available cover images.</p>}
           {exportError && <p role="alert" className="notice error">{exportError}</p>}
           {message && <p role="status" className="small">{message}</p>}
         </div>

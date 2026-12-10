@@ -167,7 +167,7 @@ Re-reading a book counts again. Mixed-format confirmed Reads count once overall
 and in each format, so format percentages can add up to more than 100%.
 
 Cards include totals, formats/services, time, genres, top authors, discoveries, Libby borrowing,
-highlights and every cover (paginated). Recap automatically looks up missing book
+highlights and available covers (paginated). Recap automatically looks up missing book
 details in Open Library, by ISBN/edition first and then an unambiguous title/author
 match. Existing covers and manually entered page counts are preserved. Metadata
 is saved locally and checked at most weekly; **Refresh covers & book details**
@@ -230,8 +230,8 @@ only if no usable imported cover is available. Images are cached when a recap is
 opened online and reused offline. Confirmed image 404s trigger a lookup for another cover on the matched
 work or edition. Missing URLs are remembered so they are not retried every visit;
 temporary network errors do not discard covers. ISBNs without catalogue artwork
-are not used to invent cover URLs. Books without available art use title
-placeholders and appear in **Review missing book details**. Three themes are available;
+are not used to invent cover URLs. Books without available art appear in
+**Review missing book details**. Three themes are available;
 see [themes/README.md](themes/README.md) to add another.
 
 Recaps play as a sequence of portrait story cards, with a full-screen viewer,
@@ -243,7 +243,11 @@ the finished-book count and ends with a compact, shareable summary.
 Only positive, available metrics appear. Missing listening time, pages, authors,
 or genres do not create empty cards; zero discoveries and unused formats are
 hidden. A period with no finished books shows an empty state instead of a story.
-Book covers fall back to titles so every finished read still appears.
+Cover collages use only cover images in a tight, edge-to-edge grid, with up to
+42 covers per page and no captions or headings. Covers fill portrait cells;
+images with other proportions are cropped at the edges. Missing artwork is
+omitted, while every finished read still counts in your totals. Repeated reads
+keep their repeated covers.
 
 The final summary includes **books started**: finished and abandoned reads in the
 selected period, plus in-progress reads with a recorded start date in that period.

@@ -26,7 +26,7 @@ illustrations are not part of the product screens.
   Playback is optional, pauses while holding a card, and ends on the summary.
   Respect reduced-motion preferences and keep navigation/share controls visible.
 - Build the story from positive, available metrics only. Omit empty cards and
-  zero values, preserve every finished book in the cover wall, and finish with
+  zero values, show available book covers in the collage, and finish with
   a summary containing up to five positive statistics.
 
 Shared UI tokens live in src/styles.css; font definitions in src/fonts.css.

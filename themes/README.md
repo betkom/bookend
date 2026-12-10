@@ -13,7 +13,7 @@ Other card types use a white content panel so text and covers remain readable.
 To add a palette, copy a theme folder and change `id`, `name`, `background`, `surface`, `ink`,
 `accent`, `muted` and `line`. Use hex colours with enough text contrast. Import
 it and add it to `themes` in `app/src/recap/cards.ts`. Layout templates live in that
-file and share XML escaping, wrapping and cover-wall pagination.
+file and share XML escaping, wrapping and cover-collage pagination.
 
 Set `backgroundStyle` to `ripple` to opt into the layered background and mini-card
 layouts. `gradientTop`, `gradientMiddle`, `highlight` and `headerInk` customise that
@@ -24,6 +24,12 @@ icons are embedded so preview and PNG export use the same artwork offline.
 
 Ripple's embedded icons come from the existing `@radix-ui/react-icons` dependency.
 Their MIT notice is retained in `ripple/RADIX-LICENSE.txt`.
+
+Cover collage pages use only loaded cover images in a full-bleed 6 × 7 grid,
+with no headings, captions, margins or rounded cells. Images fill their portrait
+cells, cropping edges when needed. Missing artwork is omitted from the collage
+without changing reading totals; repeated reads retain their repeated covers.
+Up to 42 covers appear per page, and an incomplete last row stays empty.
 
 Check every available card type with long titles, sparse metadata, a large cover
 wall, and both full-year and quarterly periods. Cards are assembled dynamically:

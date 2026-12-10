@@ -12,10 +12,10 @@ const sparse = () => buildRecap([read], { year: 2026 });
 describe('adaptive recap stories', () => {
   it('keeps a sparse history useful without missing-data or zero metric cards', () => {
     const cards = buildCards(sparse(), themes[0], {}, true);
-    expect(cards.map((card) => card.id)).toEqual(['formats', 'busiest', 'covers-1', 'total', 'summary']);
+    expect(cards.map((card) => card.id)).toEqual(['formats', 'busiest', 'total', 'summary']);
     expect(cards.at(-1)?.description).toBe('1 book finished. 1 book started');
     expect(cards.map((card) => card.description).join(' ')).not.toMatch(/0 books|0 hours|0 pages|unknown|unavailable|uncategorised|abandoned/i);
-    expect(cards.find((card) => card.id === 'covers-1')?.svg).toContain('A book');
+    expect(cards.some((card) => card.id.startsWith('covers-'))).toBe(false);
   });
 
   it('produces no story for an empty period, including abandoned-only histories', () => {
@@ -41,7 +41,7 @@ describe('adaptive recap stories', () => {
       authors: [['An author', 0], ['Another', NaN]] as [string, number][],
       longest: { title: 'No pages', pages: Infinity }, fastest: { title: 'Invalid interval', days: -1 }, busiest: ['2026-01', 0] as [string, number],
     };
-    expect(buildCards(stats, themes[0]).map((card) => card.id)).toEqual(['formats', 'covers-1', 'total', 'summary']);
+    expect(buildCards(stats, themes[0]).map((card) => card.id)).toEqual(['formats', 'total', 'summary']);
     for (const total of [0, -1, NaN, Infinity]) expect(buildCards({ ...stats, total }, themes[0])).toEqual([]);
   });
 
@@ -135,16 +135,17 @@ describe('Ripple recap theme', () => {
     expect(summary.description).not.toMatch(/0 hours|new authors|new genres/);
   });
 
-  it('keeps quarterly labels, long titles, escaped names and every cover-wall entry', () => {
+  it('keeps quarterly labels, long titles, escaped names and every available cover', () => {
     const title = 'An extraordinarily long book title about a library beyond the stars & the sea <volume one>';
-    const entries = Array.from({ length: 25 }, (_, i) => ({ ...read, id: `r${i}`, finishedAt: '2026-01-12',
+    const cover = 'https://covers.openlibrary.org/b/id/42-M.jpg';
+    const entries = Array.from({ length: 85 }, (_, i) => ({ ...read, id: `r${i}`, finishedAt: '2026-01-12', coverUrls: [cover],
       work: { ...read.work, title: `${title} ${i}`, authors: ['Mira & Cass'], genres: ['Fantasy'] } }));
     const stats = buildRecap(entries, { year: 2026, quarter: 1 });
-    const cards = buildCards(stats, ripple);
+    const cards = buildCards(stats, ripple, { [cover]: 'data:image/jpeg;base64,YQ==' });
     expect(cards.filter((card) => card.id.startsWith('covers-'))).toHaveLength(3);
     expect(cards.at(-1)?.svg).toContain('Q1 2026 recap.');
     expect(cards.find((card) => card.id === 'authors')?.svg).toContain('Mira &amp; Cass');
-    expect(cards.filter((card) => card.id.startsWith('covers-')).flatMap((card) => card.description.split('. '))).toHaveLength(25);
+    expect(cards.filter((card) => card.id.startsWith('covers-')).flatMap((card) => card.description.split('. '))).toHaveLength(85);
     expect(cards.every((card) => !card.svg.includes('<volume one>'))).toBe(true);
     for (const theme of themes.slice(0, 2)) expect(buildCards(stats, theme).at(-1)?.svg).not.toContain('<linearGradient');
   });

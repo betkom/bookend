@@ -175,19 +175,19 @@ export function buildCards(stats: RecapStats, theme: Theme, covers: Record<strin
     `${headline} ${quip} ${bookCount(stats.busiest[1])} finished. ${rankingLabel}: ${months.map(([key, count]) => `${monthName(key)}, ${bookCount(count)}`).join('; ')}.`);
   }
 
-  // Include every read, even without artwork, without labelling missing metadata on the card.
-  for (let page = 0; page < Math.ceil(stats.finished.length / 12); page++) {
-    const entries = stats.finished.slice(page * 12, (page + 1) * 12);
-    let wall = '';
-    entries.forEach((entry, i) => {
-      const x = 88 + i % 3 * 310; const y = 660 + Math.floor(i / 3) * 270;
-      const cover = (entry.coverUrls ?? (entry.work.coverUrl ? [entry.work.coverUrl] : [])).map((url) => covers[url]).find(Boolean);
-      wall += `<rect x="${x}" y="${y}" width="264" height="210" rx="16" fill="${theme.background}"/>`;
-      if (cover && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(cover)) wall += `<image x="${x}" y="${y}" width="264" height="210" preserveAspectRatio="xMidYMid meet" href="${cover}"/>`;
-      else wall += lines(entry.work.title, y + 65, 24, 16, x + 18, 4);
-      wall += lines(entry.work.title, y + 245, 22, 23, x, 1);
-    });
-    add(`covers-${page + 1}`, 'Books I read', 'The books you finished.', wall, entries.map((entry) => entry.work.title).join('. '));
+  // Image-only, edge-to-edge artwork. Missing art stays in the totals, not as a text tile.
+  const artwork = stats.finished.flatMap((entry) => {
+    const cover = (entry.coverUrls ?? (entry.work.coverUrl ? [entry.work.coverUrl] : []))
+      .map((url) => covers[url]).find((data) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(data ?? ''));
+    return cover ? [{ title: entry.work.title, cover }] : [];
+  });
+  const columns = 6, rows = 7, perPage = columns * rows;
+  for (let page = 0; page < Math.ceil(artwork.length / perPage); page++) {
+    const entries = artwork.slice(page * perPage, (page + 1) * perPage);
+    const width = 1080 / columns, height = 1920 / rows;
+    const wall = entries.map((entry, i) => `<image x="${i % columns * width}" y="${Math.floor(i / columns) * height}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" href="${entry.cover}"/>`).join('');
+    cards.push({ id: `covers-${page + 1}`, title: 'Book cover collage', description: entries.map((entry) => entry.title).join('. '),
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="${theme.surface}"/>${wall}</svg>` });
   }
   add('total', 'Books finished', 'You finished.', hero(stats.total, stats.total === 1 ? 'book' : 'books')
     + (showAbandoned && positive(stats.abandoned) ? text(`${stats.abandoned} abandoned`, 88, 1500, 36, theme.muted) : ''), `${bookCount(stats.total)} finished${showAbandoned && positive(stats.abandoned) ? `. ${stats.abandoned} abandoned` : ''}.`);
