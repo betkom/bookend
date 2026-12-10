@@ -245,6 +245,13 @@ or genres do not create empty cards; zero discoveries and unused formats are
 hidden. A period with no finished books shows an empty state instead of a story.
 Book covers fall back to titles so every finished read still appears.
 
+The final summary includes **books started**: finished and abandoned reads in the
+selected period, plus in-progress reads with a recorded start date in that period.
+Each reading record counts once, including rereads. Undated progress stays out of
+dated recaps. This total also includes unreviewed manual start dates and Spotify
+listening activity with known start dates; an unconfirmed loan or purchase alone
+doesn't establish a start.
+
 The busiest-month card celebrates the month you finished the most books with a
 playful quip, followed by your top three months and their finished-book counts.
 It uses the selected year or quarter, shows fewer months when that's all you've

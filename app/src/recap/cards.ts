@@ -193,6 +193,7 @@ export function buildCards(stats: RecapStats, theme: Theme, covers: Record<strin
     + (showAbandoned && positive(stats.abandoned) ? text(`${stats.abandoned} abandoned`, 88, 1500, 36, theme.muted) : ''), `${bookCount(stats.total)} finished${showAbandoned && positive(stats.abandoned) ? `. ${stats.abandoned} abandoned` : ''}.`);
 
   const summary = ([
+    { value: stats.started, label: stats.started === 1 ? 'book started' : 'books started', icon: 'book' },
     { value: audioMinutes / 60, label: stats.runtimeKnown ? 'audio hours · estimated' : 'hours listened', icon: 'time' },
     { value: stats.pages, label: stats.estimatedPages ? 'pages read · estimated' : 'pages read', icon: 'pages' },
     { value: stats.uniqueAuthors, label: 'unique authors', icon: 'authors' }, { value: stats.newAuthors.length, label: 'new authors', icon: 'discoveries' },

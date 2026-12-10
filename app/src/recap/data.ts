@@ -141,9 +141,13 @@ function entryAuthors(entry: RecapEntry) {
   return names;
 }
 
-export function buildRecap(entries: RecapEntry[], period: Period) {
+export function buildRecap(entries: RecapEntry[], period: Period, activity: Pick<Read, 'id' | 'status' | 'startedAt'>[] = []) {
   const selected = entries.filter((e) => inPeriod(e.finishedAt, period));
   const finished = selected.filter((e) => e.status === 'finished');
+  const abandoned = selected.filter((entry) => entry.status === 'abandoned').length;
+  // Explicit reviews win over inferred activity; one reading record counts once.
+  const readingActivity = new Map([...activity, ...entries].map((entry) => [entry.id, entry]));
+  const inProgress = [...readingActivity.values()].filter((entry) => entry.status === 'in-progress' && inPeriod(entry.startedAt, period)).length;
   const formats: Record<BookFormat, number> = { paper: 0, ebook: 0, audio: 0 };
   const sources: Record<SourceId, number> = { paper: 0, libby: 0, audible: 0, spotify: 0 };
   const genres = new Map<string, number>();
@@ -183,7 +187,7 @@ export function buildRecap(entries: RecapEntry[], period: Period) {
   }
   const ranked = (map: Map<string, number>) => [...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const busiestMonths = ranked(months).slice(0, 3);
-  return { period, finished, total: finished.length, abandoned: selected.filter((e) => e.status === 'abandoned').length, formats, sources,
+  return { period, finished, total: finished.length, abandoned, inProgress, started: finished.length + abandoned + inProgress, formats, sources,
     pages: finished.reduce((sum, e) => sum + (entryPages(e) ?? 0), 0),
     minutes: finished.reduce((sum, e) => sum + (entryMinutes(e) ?? 0), 0),
     runtimeMinutes: finished.reduce((sum, e) => sum + (entryMinutes(e) === undefined ? entryRuntime(e) ?? 0 : 0), 0),

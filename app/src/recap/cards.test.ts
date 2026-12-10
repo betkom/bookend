@@ -13,7 +13,7 @@ describe('adaptive recap stories', () => {
   it('keeps a sparse history useful without missing-data or zero metric cards', () => {
     const cards = buildCards(sparse(), themes[0], {}, true);
     expect(cards.map((card) => card.id)).toEqual(['formats', 'busiest', 'covers-1', 'total', 'summary']);
-    expect(cards.at(-1)?.description).toBe('1 book finished');
+    expect(cards.at(-1)?.description).toBe('1 book finished. 1 book started');
     expect(cards.map((card) => card.description).join(' ')).not.toMatch(/0 books|0 hours|0 pages|unknown|unavailable|uncategorised|abandoned/i);
     expect(cards.find((card) => card.id === 'covers-1')?.svg).toContain('A book');
   });
@@ -126,9 +126,9 @@ describe('Ripple recap theme', () => {
 
   it('omits empty facts and lets an odd final mini-card span the row', () => {
     const sparseCards = buildCards(sparse(), ripple);
-    expect(sparseCards.at(-1)?.svg).not.toContain('data-stat-tile=');
+    expect(sparseCards.at(-1)?.svg.match(/data-stat-tile=/g)).toHaveLength(1);
     expect(buildCards({ ...sparse(), total: 0 }, ripple)).toEqual([]);
-    const cards = buildCards({ ...sparse(), pages: 320, uniqueAuthors: 2, uniqueGenres: 1 }, ripple);
+    const cards = buildCards({ ...sparse(), pages: 320, uniqueAuthors: 2 }, ripple);
     const summary = cards.at(-1)!;
     expect(summary.svg.match(/data-stat-tile=/g)).toHaveLength(3);
     expect(summary.svg).toContain('width="904" height="232"');

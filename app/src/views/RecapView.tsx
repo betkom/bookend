@@ -17,6 +17,7 @@ import { prepareSpotifyBooks, spotifyBooks, spotifyEdition, spotifyFinished, spo
 import { SpotifyReview } from '../recap/SpotifyReview';
 import { ReadReviewForm, readStatusLabel } from '../recap/ReadReviewForm';
 import { audibleBooks, audibleEvidenceLabel, audibleId, confirmAudibleBook, prepareAudibleBooks } from '../audible';
+import { readingRecords } from '../reads';
 
 function LoanReview({ loan, read }: { loan: Loan; read?: Read }) {
   return <li className="recap-review-item"><details className="book-review">
@@ -57,7 +58,12 @@ export function RecapView() {
   const [metadataState, setMetadataState] = useState({ busy: false, completed: 0, total: 0, unmatched: 0, failed: 0 });
   const entries = useMemo(() => data ? recapEntries(data) : [], [data]);
   const period = useMemo(() => ({ year, quarter: quarter || undefined }), [year, quarter]);
-  const stats = useMemo(() => buildRecap(entries, period), [entries, period]);
+  const stats = useMemo(() => {
+    const progress = data ? readingRecords({ ...data, batches: data.importBatches ?? [] })
+      .filter((record) => record.status === 'in-progress')
+      .map((record) => ({ id: record.id, status: 'in-progress' as const, startedAt: record.startedAt })) : [];
+    return buildRecap(entries, period, progress);
+  }, [entries, period, data]);
   const spotify = useMemo(() => data ? spotifyBooks(data.events).filter((book) => inPeriod(book.lastPlayedAt, period)
     || inPeriod(spotifyRead(data, book)?.finishedAt ?? spotifyRead(data, book)?.startedAt, period)) : [], [data, period]);
   const spotifyEventKey = JSON.stringify(data?.events.filter((event) => event.source === 'spotify').map((event) => event.id).sort() ?? []);
