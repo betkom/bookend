@@ -132,7 +132,7 @@ it('maps specific genres before general fiction and retains unknown metadata', (
 
 it('renders every available cover across pages without captions and exports all themes at story dimensions', async () => {
   const cover = 'https://covers.openlibrary.org/b/id/42-M.jpg';
-  for (let i = 0; i < 43; i++) await addPaperBook(db, { title: `Book <${i}> & "title"`, authors: [], coverUrl: cover, finishedAt: '2026-01-10' });
+  for (let i = 0; i < 57; i++) await addPaperBook(db, { title: `Book <${i}> & "title"`, authors: [], coverUrl: cover, finishedAt: '2026-01-10' });
   const stats = buildRecap(await entries(), { year: 2026 });
   for (const theme of themes) {
     const cards = buildCards(stats, theme, { [cover]: 'data:image/jpeg;base64,YQ==' });

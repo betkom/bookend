@@ -142,7 +142,7 @@ describe('Ripple recap theme', () => {
       work: { ...read.work, title: `${title} ${i}`, authors: ['Mira & Cass'], genres: ['Fantasy'] } }));
     const stats = buildRecap(entries, { year: 2026, quarter: 1 });
     const cards = buildCards(stats, ripple, { [cover]: 'data:image/jpeg;base64,YQ==' });
-    expect(cards.filter((card) => card.id.startsWith('covers-'))).toHaveLength(3);
+    expect(cards.filter((card) => card.id.startsWith('covers-'))).toHaveLength(2);
     expect(cards.at(-1)?.svg).toContain('Q1 2026 recap.');
     expect(cards.find((card) => card.id === 'authors')?.svg).toContain('Mira &amp; Cass');
     expect(cards.filter((card) => card.id.startsWith('covers-')).flatMap((card) => card.description.split('. '))).toHaveLength(85);

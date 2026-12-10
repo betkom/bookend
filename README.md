@@ -243,9 +243,12 @@ the finished-book count and ends with a compact, shareable summary.
 Only positive, available metrics appear. Missing listening time, pages, authors,
 or genres do not create empty cards; zero discoveries and unused formats are
 hidden. A period with no finished books shows an empty state instead of a story.
-Cover collages use only cover images in a tight, edge-to-edge grid, with up to
-42 covers per page and no captions or headings. Covers fill portrait cells;
-images with other proportions are cropped at the edges. Missing artwork is
+Cover collages use only cover images in an adaptive, edge-to-edge layout, with
+no captions or headings. Small collections get larger covers; denser collections
+use more rows or columns. Each page fills its canvas without empty cells, choosing
+an arrangement close to portrait cover proportions. Collections above 56 covers
+are split evenly across pages so the final page isn't nearly empty. Images fill
+their cells and may be cropped at the edges. Missing artwork is
 omitted, while every finished read still counts in your totals. Repeated reads
 keep their repeated covers.
 

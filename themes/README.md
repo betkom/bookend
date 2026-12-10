@@ -31,11 +31,14 @@ icons are embedded so preview and PNG export use the same artwork offline.
 Ripple's embedded icons come from the existing `@radix-ui/react-icons` dependency.
 Their MIT notice is retained in `ripple/RADIX-LICENSE.txt`.
 
-Cover collage pages use only loaded cover images in a full-bleed 6 × 7 grid,
-with no headings, captions, margins or rounded cells. Images fill their portrait
-cells, cropping edges when needed. Missing artwork is omitted from the collage
-without changing reading totals; repeated reads retain their repeated covers.
-Up to 42 covers appear per page, and an incomplete last row stays empty.
+Cover collage pages use only loaded cover images in an adaptive full-bleed layout,
+with no headings, captions, margins, empty cells or rounded cells. Layouts choose
+balanced horizontal or vertical strips to keep cells close to a 2:3 portrait
+aspect ratio. Small collections get larger cells. Collections above 56 covers
+are distributed evenly across pages rather than leaving a sparse last page.
+Shared integer pixel boundaries avoid export seams. Images fill their cells,
+cropping edges when needed. Missing artwork is omitted without changing reading
+totals; repeated reads retain their repeated covers.
 
 Check every available card type with long titles, sparse metadata, a large cover
 wall, and both full-year and quarterly periods. Cards are assembled dynamically:
