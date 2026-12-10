@@ -1,5 +1,6 @@
-import type { BookFormat, Importer, RawEvent } from '@importers/types';
+import type { AudibleLibraryItem, BookFormat, Importer, RawEvent } from '@importers/types';
 import { type BookendDB, type Edition, type ImportBatch, type ReadingEvent, type Work, newId } from './db';
+import { prepareAudibleBooks } from './audible';
 
 export async function sha256(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -18,35 +19,49 @@ export async function findDuplicateBatch(db: BookendDB, text: string): Promise<I
 
 /** Parse a file with the given importer and store its events as one ImportBatch. */
 export async function importFile(db: BookendDB, importer: Importer, text: string, fileName: string): Promise<ImportOutcome> {
-  const { events, warnings } = importer.parse(text, fileName); // throws ImportError on unusable files
+  const { events, libraryItems, warnings } = importer.parse(text, fileName); // throws ImportError on unusable files
   const batch: ImportBatch = {
     id: newId(),
     source: importer.source,
     fileName,
     importedAt: new Date().toISOString(),
     eventCount: events.length,
+    itemCount: libraryItems?.length,
     contentHash: await sha256(text),
   };
-  await storeBatch(db, batch, events);
+  await storeBatch(db, batch, events, libraryItems ?? []);
   return { batch, warnings };
 }
 
-async function storeBatch(db: BookendDB, batch: ImportBatch, events: (RawEvent & { editionId?: string | null })[]) {
+async function storeBatch(db: BookendDB, batch: ImportBatch, events: (RawEvent & { editionId?: string | null })[], libraryItems: AudibleLibraryItem[] = []) {
   const rows: ReadingEvent[] = events.map((e) => ({ ...e, id: newId(), batchId: batch.id, editionId: e.editionId ?? null }));
-  await db.transaction('rw', db.importBatches, db.events, async () => {
+  await db.transaction('rw', [db.importBatches, db.events, db.libraryItems, db.works, db.editions], async () => {
+    if (batch.source === 'audible') {
+      // IndexedDB keys are random UUIDs. Keep snapshot order even for imports in the same millisecond.
+      const latest = await db.importBatches.orderBy('importedAt').last();
+      if (latest && batch.importedAt <= latest.importedAt) batch.importedAt = new Date(Date.parse(latest.importedAt) + 1).toISOString();
+    }
     await db.importBatches.add(batch);
     await db.events.bulkAdd(rows);
+    if (libraryItems.length) await db.libraryItems.bulkAdd(libraryItems.map((item) => ({ ...item, id: newId(), batchId: batch.id, source: 'audible' as const })));
+    if (batch.source === 'audible') await prepareAudibleBooks(db);
   });
 }
 
 /** Undo an import: removes the batch and every event it produced. */
 export async function undoBatch(db: BookendDB, batchId: string): Promise<void> {
-  await db.transaction('rw', db.importBatches, db.events, db.reads, async () => {
+  await db.transaction('rw', [db.importBatches, db.events, db.reads, db.libraryItems, db.works, db.editions], async () => {
     const removed = new Set(await db.events.where('batchId').equals(batchId).primaryKeys());
     const affected = await db.reads.filter((read) => read.batchId === batchId || (read.eventIds?.some((id) => removed.has(id)) ?? false)).primaryKeys();
     await db.reads.bulkDelete(affected);
     await db.events.where('batchId').equals(batchId).delete();
+    const items = await db.libraryItems.where('batchId').equals(batchId).toArray();
+    await db.libraryItems.where('batchId').equals(batchId).delete();
+    for (const asin of new Set(items.map((item) => item.asin))) {
+      if (!await db.libraryItems.where('[source+asin]').equals(['audible', asin]).first()) await db.reads.delete(`audible:${asin}`);
+    }
     await db.importBatches.delete(batchId);
+    if (items.length) await prepareAudibleBooks(db);
   });
 }
 
@@ -181,7 +196,7 @@ export async function addPaperDate(db: BookendDB, editionId: string, type: 'star
       value: type === 'finished' && edition.format !== 'audio' ? edition.pages : undefined,
       editionId,
     },
-  ]);
+  ], []);
   return batch;
 }
 

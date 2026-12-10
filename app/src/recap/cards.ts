@@ -1,9 +1,19 @@
 import { periodLabel, type RecapStats } from './data';
 import paper from '../../../themes/paper/theme.json';
 import midnight from '../../../themes/midnight/theme.json';
+import ripple from '../../../themes/ripple/theme.json';
+import rippleIcons from '../../../themes/ripple/icons.svg?raw';
+import { summaryMetrics, type StatIcon } from './summary';
 
-export const themes = [paper, midnight];
-export type Theme = typeof paper;
+export type Theme = typeof paper & {
+  backgroundStyle?: string;
+  gradientTop?: string;
+  gradientMiddle?: string;
+  highlight?: string;
+  headerInk?: string;
+};
+export const themes: Theme[] = [paper, midnight, ripple];
+interface SmallMetric { id?: string; value: number; label: string; icon?: StatIcon }
 export interface RecapCard { id: string; title: string; description: string; svg: string }
 export const escapeXml = (value: string | number) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!);
 
@@ -12,11 +22,13 @@ const positive = (value: number) => Number.isFinite(value) && value > 0;
 const number = (value: number) => value > 0 && value < 0.1 ? '<0.1' : new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format(value);
 
 const bookCount = (count: number) => `${number(count)} ${count === 1 ? 'book' : 'books'}`;
+const statSymbols = rippleIcons.replace(/<svg[^>]*>/, '').replace('</svg>', '');
 
 /** Only usable, positive facts enter the story or its exported images. */
 export function buildCards(stats: RecapStats, theme: Theme, covers: Record<string, string> = {}, showAbandoned = false, fontCss = ''): RecapCard[] {
   if (!positive(stats.total)) return [];
   const cards: RecapCard[] = [];
+  const layered = theme.backgroundStyle === 'ripple';
   const text = (value: string | number, x: number, y: number, size = 36, color = theme.ink, display = false) =>
     `<text x="${x}" y="${y}" fill="${color}" font-family="Inter Variable, Arial, sans-serif" font-weight="${display ? 900 : 400}" font-style="${display ? 'italic' : 'normal'}" font-size="${size}">${escapeXml(value)}</text>`;
 
@@ -30,21 +42,69 @@ export function buildCards(stats: RecapStats, theme: Theme, covers: Record<strin
     return rows;
   };
 
-  const lines = (value: string, y: number, size = 64, max = 25, x = 88, count = 3, display = false) => {
+  const lines = (value: string, y: number, size = 64, max = 25, x = 88, count = 3, display = false, color = theme.ink) => {
     const rows = wrapRows(value, max);
-    return rows.slice(0, count).map((r, i) => text(i === count - 1 && rows.length > count ? r.slice(0, -1) + '…' : r, x, y + i * size * 1.18, size, theme.ink, display)).join('');
+    return rows.slice(0, count).map((r, i) => text(i === count - 1 && rows.length > count ? r.slice(0, -1) + '…' : r, x, y + i * size * 1.18, size, color, display)).join('');
+  };
+
+  const rippleBackground = (id: string) => {
+    const key = `ripple-${id}`;
+    const top = theme.gradientTop ?? theme.accent;
+    const middle = theme.gradientMiddle ?? theme.accent;
+    const highlight = theme.highlight ?? theme.background;
+    return `<defs>
+      <linearGradient id="${key}-sky" x2="0.15" y2="1"><stop stop-color="${top}"/><stop offset=".46" stop-color="${middle}"/><stop offset=".67" stop-color="${theme.background}"/><stop offset="1" stop-color="${theme.background}"/></linearGradient>
+      <radialGradient id="${key}-light" cx=".8" cy=".3" r=".8"><stop stop-color="${highlight}" stop-opacity=".45"/><stop offset="1" stop-color="${highlight}" stop-opacity="0"/></radialGradient>
+      ${statSymbols}
+    </defs>
+    <rect width="1080" height="1920" fill="url(#${key}-sky)"/>
+    <rect width="1080" height="1920" fill="url(#${key}-light)"/>
+    <g fill="none" stroke="${highlight}" transform="rotate(-24 540 650)">
+      <ellipse cx="540" cy="650" rx="250" ry="360" stroke-width="70" opacity=".12"/>
+      <ellipse cx="540" cy="650" rx="410" ry="550" stroke-width="92" opacity=".1"/>
+      <ellipse cx="540" cy="650" rx="610" ry="770" stroke-width="110" opacity=".08"/>
+    </g>`;
   };
 
   const add = (id: string, title: string, headline: string, body: string, description: string) => {
-    cards.push({ id, title, description, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><style>${fontCss}</style><rect width="1080" height="1920" fill="${theme.background}"/><rect x="32" y="32" width="1016" height="1856" rx="44" fill="${theme.surface}"/>${text(periodLabel(stats.period), 88, 145, 34, theme.muted)}${text('Bookend', 788, 145, 38, theme.accent, true)}${lines(headline, 340, 88, 20, 88, 3, true)}${body}</svg>` });
+    const backdrop = layered ? rippleBackground(id) + (id === 'summary' ? ''
+      : `<rect x="56" y="624" width="968" height="1192" rx="48" fill="${theme.gradientTop ?? theme.ink}" opacity=".16"/><rect x="56" y="608" width="968" height="1192" rx="48" fill="${theme.surface}"/>`)
+      : `${id === 'summary' ? `<defs>${statSymbols}</defs>` : ''}<rect width="1080" height="1920" fill="${theme.background}"/><rect x="32" y="32" width="1016" height="1856" rx="44" fill="${theme.surface}"/>`;
+    const headerInk = layered ? theme.headerInk ?? theme.ink : theme.muted;
+    cards.push({ id, title, description, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><style>${fontCss}</style>${backdrop}${text(periodLabel(stats.period), 88, 145, 34, headerInk)}${text('Bookend', 788, 145, 38, layered ? headerInk : theme.accent, true)}${lines(headline, 340, 88, 20, 88, 3, true, layered ? headerInk : theme.ink)}${body}</svg>` });
   };
 
   const hero = (value: string | number, label: string, y = 1000) => text(value, 76, y, String(value).length > 5 ? 180 : 280, theme.accent, true)
     + lines(label, y + 120, 46, 36, 88, 2);
 
-  const smallMetrics = (metrics: { value: number; label: string }[], y: number) => metrics.filter((metric) => positive(metric.value))
-    .map((metric, i) => text(number(metric.value), 88 + i % 2 * 480, y + Math.floor(i / 2) * 250, 100, theme.accent, true)
+  const smallMetrics = (metrics: SmallMetric[], y: number, tiled = layered) => {
+    const known = metrics.filter((metric) => positive(metric.value));
+    if (!tiled) return known.map((metric, i) => text(number(metric.value), 88 + i % 2 * 480, y + Math.floor(i / 2) * 250, 100, theme.accent, true)
       + lines(metric.label, y + 75 + Math.floor(i / 2) * 250, 32, 22, 88 + i % 2 * 480, 2)).join('');
+    if (!known.length) return '';
+    const rows = Math.ceil(known.length / 2), gap = 24;
+    const height = Math.min(232, (720 - (rows - 1) * gap) / rows);
+    const gridTop = Math.min(y - 100, 1800 - rows * height - (rows - 1) * gap);
+    const dense = height < 200;
+    return known.map((metric, i) => {
+      // An odd final fact spans the row, so sparse recaps never leave an empty tile.
+      const wide = known.length % 2 === 1 && i === known.length - 1;
+      const x = 88 + i % 2 * 464, top = gridTop + Math.floor(i / 2) * (height + gap);
+      const width = wide ? 904 : 440;
+      const icon = metric.icon ?? 'book';
+      const colors: Record<StatIcon, string> = { book: '#1767bc', time: '#087c9d', pages: '#b85b0c', authors: '#16815e', discoveries: '#ad5c08', genres: '#8251b5' };
+      const value = number(metric.value);
+      const offset = dense ? 100 : 124;
+      const valueSize = Math.min(dense ? 58 : 72, Math.floor((width - offset - 28) / (value.length * .68)));
+      const iconColor = layered ? colors[icon] : theme.accent;
+      const fill = layered ? theme.surface : theme.background;
+      const radius = dense ? 28 : 36;
+      return `<g data-stat-tile="${icon}"${metric.id ? ` data-summary-stat="${metric.id}"` : ''}><rect x="${x}" y="${top + 8}" width="${width}" height="${height}" rx="${radius}" fill="${theme.accent}" opacity=".12"/><rect x="${x}" y="${top}" width="${width}" height="${height}" rx="${radius}" fill="${fill}" stroke="${theme.line}" stroke-width="2"/>`
+        + `<rect x="${x + 24}" y="${top + (dense ? 24 : 48)}" width="${dense ? 52 : 68}" height="${dense ? 52 : 68}" rx="${dense ? 16 : 20}" fill="${iconColor}" opacity=".12"/><use href="#ripple-icon-${icon}" x="${x + (dense ? 34 : 38)}" y="${top + (dense ? 34 : 62)}" width="${dense ? 32 : 40}" height="${dense ? 32 : 40}" color="${iconColor}"/>`
+        + text(value, x + offset, top + (dense ? 67 : 108), valueSize, layered ? theme.ink : theme.accent, true)
+        + lines(metric.label, top + (dense ? 112 : 162), 32, wide ? 40 : 18, x + offset, 2, false, theme.muted) + '</g>';
+    }).join('');
+  };
 
   const formatLabels = { paper: 'Paper', ebook: 'Ebook', audio: 'Audiobook' };
   const formats = Object.entries(stats.formats).filter(([, count]) => positive(count));
@@ -84,10 +144,10 @@ export function buildCards(stats: RecapStats, theme: Theme, covers: Record<strin
     return lines(name, y, size, max, 88, 2, i === 0) + text(bookCount(count), 88, countY, 38, theme.accent);
   }).join(''), authors.map(([name, count]) => `${name}: ${bookCount(count)}`).join('. '));
 
-  const discoveries = [
-    { value: stats.newAuthors.length, label: 'new authors' }, { value: stats.newGenres.length, label: 'new genres' },
-    { value: stats.uniqueAuthors, label: 'unique authors' }, { value: stats.uniqueGenres, label: 'genres read' },
-  ].filter((metric) => positive(metric.value));
+  const discoveries = ([
+    { value: stats.newAuthors.length, label: 'new authors', icon: 'discoveries' }, { value: stats.newGenres.length, label: 'new genres', icon: 'genres' },
+    { value: stats.uniqueAuthors, label: 'unique authors', icon: 'authors' }, { value: stats.uniqueGenres, label: 'genres read', icon: 'genres' },
+  ] satisfies SmallMetric[]).filter((metric) => positive(metric.value));
   if (discoveries.length) {
     const [lead, ...rest] = discoveries;
     add('discoveries', 'Discoveries', lead.label.startsWith('new ') ? 'New discoveries.' : 'Authors and genres.', hero(number(lead.value), lead.label, 920) + smallMetrics(rest, 1320), discoveries.map((metric) => `${number(metric.value)} ${metric.label}`).join('. '));
@@ -103,35 +163,51 @@ export function buildCards(stats: RecapStats, theme: Theme, covers: Record<strin
     add('fastest', 'Fastest finish', 'Your fastest finish.', hero(value, days === 0 ? '' : unit, 900) + lines(stats.fastest.title, 1350, 62, 28, 88, 3), days === 0 ? `${stats.fastest.title}: finished the same day.` : `${stats.fastest.title}: ${value} ${unit}.`);
   }
   if (stats.busiest && positive(stats.busiest[1])) {
-    const month = new Date(stats.busiest[0] + '-01T00:00:00Z').toLocaleDateString('en', { month: 'long', timeZone: 'UTC' });
-    add('busiest', 'Busiest month', 'Your busiest month.', lines(month, 920, 130, 12, 88, 2, true)
-      + text(bookCount(stats.busiest[1]), 88, 1260, 110, theme.accent, true), `${month}: ${bookCount(stats.busiest[1])} finished.`);
+    const monthName = (month: string) => new Date(month + '-01T00:00:00Z').toLocaleDateString('en', { month: 'long', timeZone: 'UTC' });
+    const month = monthName(stats.busiest[0]);
+    const months = stats.busiestMonths.filter(([, count]) => positive(count));
+    const tied = months.length > 1 && months[1][1] === stats.busiest[1];
+    const headline = `${month} was ${tied ? 'one of your busiest months.' : 'your busiest month.'}`;
+    const quips = ['You were on a roll!', 'Your bookmark barely got a break.', 'One more chapter? Make it a book.', 'A good month to get lost in a book.'];
+    // Stable for this period and winner, so the preview and shared image always agree.
+    const quip = quips[(stats.period.year + Number(stats.busiest[0].slice(5, 7)) + stats.busiest[1]) % quips.length];
+    const ranking = months.map(([key, count], i) => {
+      const y = 1200 + i * 176;
+      return `<g data-month-rank="${i + 1}"><rect x="88" y="${y}" width="904" height="148" rx="28" fill="${theme.background}"/>`
+        + `<circle cx="152" cy="${y + 74}" r="36" fill="${theme.accent}" opacity=".12"/>`
+        + `<g text-anchor="middle">${text(i + 1, 152, y + 88, 40, theme.accent, true)}</g>`
+        + text(monthName(key), 220, y + 88, 44)
+        + `<g text-anchor="end">${text(bookCount(count), 952, y + 88, 44, theme.accent, true)}</g></g>`;
+    }).join('');
+    const rankingLabel = months.length === 1 ? 'Your reading month' : `Your top ${months.length} months`;
+    add('busiest', 'Busiest month', headline, lines(quip, 770, 66, 25, 88, 3, true)
+      + text(`${bookCount(stats.busiest[1])} finished`, 88, 1040, 44, theme.accent)
+      + text(rankingLabel, 88, 1140, 36, theme.muted) + ranking,
+    `${headline} ${quip} ${bookCount(stats.busiest[1])} finished. ${rankingLabel}: ${months.map(([key, count]) => `${monthName(key)}, ${bookCount(count)}`).join('; ')}.`);
   }
 
-  // Include every read, even without artwork, without labelling missing metadata on the card.
-  for (let page = 0; page < Math.ceil(stats.finished.length / 12); page++) {
-    const entries = stats.finished.slice(page * 12, (page + 1) * 12);
-    let wall = '';
-    entries.forEach((entry, i) => {
-      const x = 88 + i % 3 * 310; const y = 660 + Math.floor(i / 3) * 270;
-      const cover = (entry.coverUrls ?? (entry.work.coverUrl ? [entry.work.coverUrl] : [])).map((url) => covers[url]).find(Boolean);
-      wall += `<rect x="${x}" y="${y}" width="264" height="210" rx="16" fill="${theme.background}"/>`;
-      if (cover && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(cover)) wall += `<image x="${x}" y="${y}" width="264" height="210" preserveAspectRatio="xMidYMid meet" href="${cover}"/>`;
-      else wall += lines(entry.work.title, y + 65, 24, 16, x + 18, 4);
-      wall += lines(entry.work.title, y + 245, 22, 23, x, 1);
-    });
-    add(`covers-${page + 1}`, 'Books I read', 'The books you finished.', wall, entries.map((entry) => entry.work.title).join('. '));
+  // Image-only, edge-to-edge artwork. Missing art stays in the totals, not as a text tile.
+  const artwork = stats.finished.flatMap((entry) => {
+    const cover = (entry.coverUrls ?? (entry.work.coverUrl ? [entry.work.coverUrl] : []))
+      .map((url) => covers[url]).find((data) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(data ?? ''));
+    return cover ? [{ title: entry.work.title, cover }] : [];
+  });
+  const columns = 6, rows = 7, perPage = columns * rows;
+  for (let page = 0; page < Math.ceil(artwork.length / perPage); page++) {
+    const entries = artwork.slice(page * perPage, (page + 1) * perPage);
+    const width = 1080 / columns, height = 1920 / rows;
+    const wall = entries.map((entry, i) => `<image x="${i % columns * width}" y="${Math.floor(i / columns) * height}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" href="${entry.cover}"/>`).join('');
+    cards.push({ id: `covers-${page + 1}`, title: 'Book cover collage', description: entries.map((entry) => entry.title).join('. '),
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="${theme.surface}"/>${wall}</svg>` });
   }
   add('total', 'Books finished', 'You finished.', hero(stats.total, stats.total === 1 ? 'book' : 'books')
     + (showAbandoned && positive(stats.abandoned) ? text(`${stats.abandoned} abandoned`, 88, 1500, 36, theme.muted) : ''), `${bookCount(stats.total)} finished${showAbandoned && positive(stats.abandoned) ? `. ${stats.abandoned} abandoned` : ''}.`);
 
-  const summary = [
-    { value: audioMinutes / 60, label: stats.runtimeKnown ? 'audio hours · estimated' : 'hours listened' },
-    { value: stats.pages, label: stats.estimatedPages ? 'pages read · estimated' : 'pages read' },
-    { value: stats.uniqueAuthors, label: 'unique authors' }, { value: stats.newAuthors.length, label: 'new authors' },
-    { value: stats.newGenres.length, label: 'new genres' }, { value: stats.uniqueGenres, label: 'genres read' },
-  ].filter((metric) => positive(metric.value)).slice(0, 4);
-  add('summary', 'Recap summary', `${periodLabel(stats.period)} recap.`, hero(stats.total, stats.total === 1 ? 'book finished' : 'books finished', 850)
-    + smallMetrics(summary, 1280), [`${bookCount(stats.total)} finished`, ...summary.map((metric) => `${number(metric.value)} ${metric.label}`)].join('. '));
+  const summary = summaryMetrics(stats, showAbandoned);
+  const summaryHero = layered
+    ? `<g text-anchor="middle">${text(number(stats.total), 540, 850, String(stats.total).length > 5 ? 180 : 280, theme.headerInk ?? theme.ink, true)}${text(stats.total === 1 ? 'book finished' : 'books finished', 540, 960, 46, theme.headerInk ?? theme.ink)}</g>`
+    : hero(stats.total, stats.total === 1 ? 'book finished' : 'books finished', 850);
+  add('summary', 'Recap summary', `${periodLabel(stats.period)} recap.`, summaryHero
+    + smallMetrics(summary, 1280, true), [`${bookCount(stats.total)} finished`, ...summary.map((metric) => `${number(metric.value)} ${metric.label}`)].join('. '));
   return cards;
 }

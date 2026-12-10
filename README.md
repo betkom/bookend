@@ -16,7 +16,7 @@ yearly recaps.
 | 1 | App shell, storage, importer contract, Libby importer, manual books (scan/search; paper, e-book, or audiobook), backup | ✅ in progress |
 | 2 | Matching to Open Library works, cross-format merge, review inbox | Partially implemented: ISBN/title matching and Libby/Spotify review are available; full cross-format merging and a unified matching/merge inbox remain planned |
 | 3 | Quarterly/yearly recap cards (1080×1920) and sharing | ✅ implemented |
-| 4 | Audible importer (audible-cli export) | planned |
+| 4 | Audible importer (audible-cli export) | ✅ JSON, CSV and TSV library files |
 | 5 | Spotify importer (extended streaming history) | ✅ importer, runtime-based completion, and review implemented |
 
 ## Getting started
@@ -26,7 +26,7 @@ npm install
 npm run dev     # http://localhost:5173
 npm test        # Vitest, including all fixtures
 npm run build   # static PWA in dist/
-npm run try-import -- <export file> --source spotify   # or --source libby
+npm run try-import -- <export file> --source spotify   # or --source libby / audible
 ```
 
 Requires Node 20+.
@@ -47,9 +47,10 @@ app/                 React + Vite PWA
 importers/
   types.ts           the importer contract
   libby/             Libby timeline importer + tests
+  audible/           audible-cli library snapshot importer + tests
   spotify/           Spotify extended streaming history importer + tests
 fixtures/<source>/   synthetic exports used as regression tests
-themes/              recap card palettes (Playful, Ink)
+themes/              recap card palettes (Playful, Ink, Ripple)
 ```
 
 ## Design system
@@ -57,7 +58,7 @@ themes/              recap card palettes (Playful, Ink)
 The app follows the supplied Playful reference: a light oat canvas, white cards,
 heavy italic Inter, pill controls, black navigation, and hot magenta actions.
 Inter is bundled locally and embedded into exported cards. Recaps use Playful
-by default, with an optional Ink palette. See [app/DESIGN.md](app/DESIGN.md) for
+by default, with optional Ink and Ripple themes. See [app/DESIGN.md](app/DESIGN.md) for
 shared tokens, responsive rules, and font licensing.
 
 ## Reads
@@ -85,6 +86,40 @@ undoing an entry removes it from Reads. Older undated entries are recovered only
 when their saved title identifies a single paper edition. Ambiguous legacy entries
 are not guessed. Separate recorded rereads remain separate; cross-source merging
 is not yet supported.
+
+## Audible imports
+
+Install the Python [audible-cli](https://github.com/mkb79/audible-cli), run `audible quickstart`, select your marketplace and external-browser login, then export your library:
+
+```sh
+audible library export --format json --output audible-library.json
+```
+
+Choose **Audible** in Import and select that file. JSON is recommended; CSV and TSV also work. Bookend receives the exported library, not your login or CLI authentication file. The import includes unread, partly listened and marked-finished titles. Audible's progress and finished flag are evidence for review; they do not establish a reading date or measured listening time. Confirm a status and enter dates in Reads or Recap to include a book in a dated recap. Reimporting a changed library refreshes its evidence without duplicating books. You can undo each import in Data. Do not put real exports in the repository.
+
+Books appear immediately in **Reads → Audible → Undated**. Expand a book to see
+its Audible flag and reported percentage, ASIN, subtitle, narrators, series,
+genres and full runtime. Finished flags and percentages can disagree; neither
+creates an automatic finish. Missing progress stays unknown. A reported 100%
+needs review even when Audible hasn't marked the book finished.
+
+Status reviews in Reads and Recap show **Purchased** when the export supplies a
+purchase date, as a reference while entering reading dates. The purchase date
+does not fill in the start or finish date.
+
+Snapshots are matched by ASIN. The newest imported evidence for each book wins;
+undoing it restores the previous snapshot and keeps your explicit review while
+another import still contains the book. Removing its last import removes its
+review. Source runtime takes priority over catalogue estimates; manually entered
+runtime and reviewed catalogue matches are preserved. Audible covers also work
+in recap cards and are cached after loading. Backups include all snapshots and
+reviews; older Bookend backups remain supported. Cross-source merging and separate
+Audible rereads are not yet supported.
+
+The importer has been checked against a real library export, including nullable
+runtime/progress fields and finished flags that disagree with percentages.
+Only invented records are stored as regression fixtures; see
+[fixtures/audible/README.md](fixtures/audible/README.md).
 
 ## Spotify imports
 
@@ -132,7 +167,7 @@ Re-reading a book counts again. Mixed-format confirmed Reads count once overall
 and in each format, so format percentages can add up to more than 100%.
 
 Cards include totals, formats/services, time, genres, top authors, discoveries, Libby borrowing,
-highlights and every cover (paginated). Recap automatically looks up missing book
+highlights and available covers (paginated). Recap automatically looks up missing book
 details in Open Library, by ISBN/edition first and then an unambiguous title/author
 match. Existing covers and manually entered page counts are preserved. Metadata
 is saved locally and checked at most weekly; **Refresh covers & book details**
@@ -195,8 +230,8 @@ only if no usable imported cover is available. Images are cached when a recap is
 opened online and reused offline. Confirmed image 404s trigger a lookup for another cover on the matched
 work or edition. Missing URLs are remembered so they are not retried every visit;
 temporary network errors do not discard covers. ISBNs without catalogue artwork
-are not used to invent cover URLs. Books without available art use title
-placeholders and appear in **Review missing book details**. Two palettes ship initially;
+are not used to invent cover URLs. Books without available art appear in
+**Review missing book details**. Three themes are available;
 see [themes/README.md](themes/README.md) to add another.
 
 Recaps play as a sequence of portrait story cards, with a full-screen viewer,
@@ -208,7 +243,32 @@ the finished-book count and ends with a compact, shareable summary.
 Only positive, available metrics appear. Missing listening time, pages, authors,
 or genres do not create empty cards; zero discoveries and unused formats are
 hidden. A period with no finished books shows an empty state instead of a story.
-Book covers fall back to titles so every finished read still appears.
+Cover collages use only cover images in a tight, edge-to-edge grid, with up to
+42 covers per page and no captions or headings. Covers fill portrait cells;
+images with other proportions are cropped at the edges. Missing artwork is
+omitted, while every finished read still counts in your totals. Repeated reads
+keep their repeated covers.
+
+The final summary includes **books started**: finished and abandoned reads in the
+selected period, plus in-progress reads with a recorded start date in that period.
+Each reading record counts once, including rereads. Undated progress stays out of
+dated recaps. This total also includes unreviewed manual start dates and Spotify
+listening activity with known start dates; an unconfirmed loan or purchase alone
+doesn't establish a start.
+
+Summary cards show up to eight available stats beneath the finished-book total.
+The two-column grid shrinks to fit up to four rows. Books started, listening time,
+pages, unique authors and unique genres appear first, followed by in-progress
+books, optional abandoned books and distinct discovery counts. New-author and
+new-genre cards are omitted when they repeat their corresponding unique totals.
+Missing or zero stats don't reserve a slot. **Show abandoned count** also controls
+the abandoned summary card.
+
+The busiest-month card celebrates the month you finished the most books with a
+playful quip, followed by your top three months and their finished-book counts.
+It uses the selected year or quarter, shows fewer months when that's all you've
+recorded, and acknowledges tied winners. Equal counts are ordered by calendar
+month. Purchase dates, unfinished books and abandoned reads don't enter the ranking.
 
 ## Contributing
 

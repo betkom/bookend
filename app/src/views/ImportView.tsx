@@ -84,7 +84,7 @@ export function ImportView({ onDone }: { onDone: () => void }) {
         <div className="notice warn">
           <p>
             You already imported this exact file on {new Date(state.previous.importedAt).toLocaleDateString()} (
-            {state.previous.fileName}). Importing it again would duplicate its events.
+            {state.previous.fileName}). {importer.source === 'audible' ? 'Importing again adds another snapshot; each book still appears once.' : 'Importing it again would duplicate its events.'}
           </p>
           <div className="row">
             <button onClick={() => setState({ kind: 'idle' })}>Cancel</button>
@@ -98,9 +98,10 @@ export function ImportView({ onDone }: { onDone: () => void }) {
       {state.kind === 'done' && (
         <div className="notice ok">
           <p>
-            Imported <strong>{state.batch.eventCount}</strong> events from {state.batch.fileName}. You can undo this import
+            Imported <strong>{state.batch.itemCount ?? state.batch.eventCount}</strong> {state.batch.itemCount !== undefined ? 'library books' : 'events'} from {state.batch.fileName}. You can undo this import
             from the Data tab.
           </p>
+          {state.batch.source === 'audible' && <p className="small">Your books are in Reads, under Undated until you enter reading dates. Review Audible’s finished flags in Reads or Recap to count dated finishes.</p>}
           {state.warnings.length > 0 && (
             <ul className="small">
               {state.warnings.map((w) => (

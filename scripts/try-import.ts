@@ -4,6 +4,7 @@
  *
  *   npm run try-import -- private-exports/libby/timeline.json --source libby
  *   npm run try-import -- private-exports/spotify/history.json --source spotify
+ *   npm run try-import -- private-exports/audible/library.json --source audible
  *   npm run try-import -- some-file.csv --source libby --events
  *
  * Options:
@@ -70,12 +71,17 @@ try {
   fail(e instanceof ImportError ? e.message : `Importer crashed: ${(e as Error).stack}`);
 }
 
-const { events, warnings } = result;
+const { events, warnings, libraryItems = [] } = result;
 const titles = new Set(events.map((e) => `${e.rawTitle.toLowerCase()}|${e.rawAuthor.toLowerCase()}`));
 const missing = (pick: (e: RawEvent) => unknown) => events.filter((e) => !pick(e)).length;
 
 console.log(`\n${basename(file)} → ${importer.label} importer\n`);
 console.log(`  Events      ${events.length}`);
+if (result.libraryItems) {
+  console.log(`  Library     ${libraryItems.length} undated books · ${libraryItems.filter((item) => item.isFinished).length} marked finished`);
+  console.log(`  Progress    ${libraryItems.filter((item) => item.percentComplete === 100).length} at 100% · ${libraryItems.filter((item) => item.percentComplete !== undefined && item.percentComplete > 0 && item.percentComplete < 100).length} partial · ${libraryItems.filter((item) => item.percentComplete === 0).length} at 0%`);
+  console.log(`  Missing     author ${libraryItems.filter((item) => !item.authors.length).length} · runtime ${libraryItems.filter((item) => item.durationMinutes === undefined).length} · progress ${libraryItems.filter((item) => item.percentComplete === undefined).length}`);
+}
 if (events.length) {
   console.log(`  By type     ${count(events, (e) => e.type)}`);
   console.log(`  By format   ${count(events, (e) => e.format ?? 'unknown')}`);

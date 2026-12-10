@@ -2,8 +2,8 @@
  * The importer contract.
  *
  * An importer is a small, self-contained module that turns one user-downloaded
- * export file into a list of raw reading events. It does NOT match books, talk
- * to the network or touch storage: matching to a Work happens after import.
+ * export file into raw reading events or undated library snapshots. It does NOT
+ * match books, talk to the network or touch storage: matching happens after import.
  *
  * To add a source, create `importers/<source>/index.ts` exporting an `Importer`,
  * add an anonymised sample to `fixtures/<source>/` and a test next to the importer.
@@ -50,8 +50,28 @@ export interface RawEvent {
 
 export interface ImportResult {
   events: RawEvent[];
+  libraryItems?: AudibleLibraryItem[];
   /** Non-fatal problems, e.g. skipped rows. Shown to the user after import. */
   warnings: string[];
+}
+
+export interface AudibleLibraryItem {
+  asin: string;
+  title: string;
+  subtitle?: string;
+  authors: string[];
+  narrators: string[];
+  genres: string[];
+  coverUrl?: string;
+  durationMinutes?: number;
+  /** Library snapshot evidence, never measured listening time or a reading date. */
+  percentComplete?: number;
+  isFinished?: boolean;
+  dateAdded?: string;
+  purchaseDate?: string;
+  releaseDate?: string;
+  seriesTitle?: string;
+  seriesSequence?: string;
 }
 
 export interface Importer {

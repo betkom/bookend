@@ -1,4 +1,5 @@
 import { Select } from '../components/Select';
+import { AudiblePurchaseDate } from '../components/AudiblePurchaseDate';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Read } from '../db';
@@ -15,6 +16,8 @@ import { BookMetadataReview } from '../recap/BookMetadataReview';
 import { prepareSpotifyBooks, spotifyBooks, spotifyEdition, spotifyFinished, spotifyRead, spotifyRuntime } from '../recap/spotify';
 import { SpotifyReview } from '../recap/SpotifyReview';
 import { ReadReviewForm, readStatusLabel } from '../recap/ReadReviewForm';
+import { audibleBooks, audibleEvidenceLabel, audibleId, confirmAudibleBook, prepareAudibleBooks } from '../audible';
+import { readingRecords } from '../reads';
 
 function LoanReview({ loan, read }: { loan: Loan; read?: Read }) {
   return <li className="recap-review-item"><details className="book-review">
@@ -36,6 +39,7 @@ export function RecapView() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [quarter, setQuarter] = useState(0);
   const [showSpotifyReviewed, setShowSpotifyReviewed] = useState(false);
+  const [showAudibleReviewed, setShowAudibleReviewed] = useState(false);
   const [showLibbyReviewed, setShowLibbyReviewed] = useState(false);
   const [themeId, setThemeId] = useState(themes[0].id);
   const [showAbandoned, setShowAbandoned] = useState(false);
@@ -54,10 +58,18 @@ export function RecapView() {
   const [metadataState, setMetadataState] = useState({ busy: false, completed: 0, total: 0, unmatched: 0, failed: 0 });
   const entries = useMemo(() => data ? recapEntries(data) : [], [data]);
   const period = useMemo(() => ({ year, quarter: quarter || undefined }), [year, quarter]);
-  const stats = useMemo(() => buildRecap(entries, period), [entries, period]);
+  const stats = useMemo(() => {
+    const progress = data ? readingRecords({ ...data, batches: data.importBatches ?? [] })
+      .filter((record) => record.status === 'in-progress')
+      .map((record) => ({ id: record.id, status: 'in-progress' as const, startedAt: record.startedAt })) : [];
+    return buildRecap(entries, period, progress);
+  }, [entries, period, data]);
   const spotify = useMemo(() => data ? spotifyBooks(data.events).filter((book) => inPeriod(book.lastPlayedAt, period)
     || inPeriod(spotifyRead(data, book)?.finishedAt ?? spotifyRead(data, book)?.startedAt, period)) : [], [data, period]);
   const spotifyEventKey = JSON.stringify(data?.events.filter((event) => event.source === 'spotify').map((event) => event.id).sort() ?? []);
+  const audible = useMemo(() => data ? audibleBooks(data.libraryItems ?? [], data.importBatches ?? []) : [], [data]);
+  const audibleKey = JSON.stringify(audible.map((item) => item.id).sort());
+  useEffect(() => { void prepareAudibleBooks(db).catch((error) => setError(error instanceof Error ? error.message : 'Could not prepare Audible books.')); }, [audibleKey]);
   useEffect(() => { void prepareSpotifyBooks(db).catch((error) => setError(error instanceof Error ? error.message : 'Could not prepare Spotify books.')); }, [spotifyEventKey]);
   const editionKey = JSON.stringify([...new Set([...stats.finished.flatMap((entry) => entry.editions.map((edition) => edition.id)),
     ...spotify.flatMap((book) => { const edition = data && spotifyEdition(data, book); return edition ? [edition.id] : []; })])].sort());
@@ -93,7 +105,7 @@ export function RecapView() {
     const requests: { workId: string; urls: string[] }[] = JSON.parse(coverKey);
     setCoverBusy(requests.some((request) => request.urls.length));
     const result: Record<string, string> = {};
-    // A small worker pool keeps a long year's cover wall from flooding the network.
+    // A small worker pool keeps a long year's cover collage from flooding the network.
     const queue = [...requests];
     async function worker() {
       while (queue.length && !cancelled) {
@@ -143,7 +155,8 @@ export function RecapView() {
       <label>Theme<Select value={themeId} onChange={(e) => setThemeId(e.target.value)}>{themes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></label>
     </div>
 
-    {(spotify.length > 0 || loans.length > 0) && <div className="review-shortcuts">
+    {(spotify.length > 0 || loans.length > 0 || audible.length > 0) && <div className="review-shortcuts">
+      {audible.length > 0 && <a href="#audible-review" onClick={() => { const element = document.getElementById('audible-review'); if (element instanceof HTMLDetailsElement) element.open = true; }}>Review Audible books</a>}
       {spotify.length > 0 && <a href="#spotify-review" onClick={() => { const element = document.getElementById('spotify-review'); if (element instanceof HTMLDetailsElement) element.open = true; }}>Review Spotify books</a>}
       {loans.length > 0 && <a href="#libby-review" onClick={() => { const element = document.getElementById('libby-review'); if (element instanceof HTMLDetailsElement) element.open = true; }}>Review Libby books</a>}
     </div>}
@@ -161,7 +174,7 @@ export function RecapView() {
           <button disabled={!file || (card.id.startsWith('covers-') && coverBusy)} onClick={() => { if (file) { downloadFile(file); setMessage('Card downloaded.'); } }}>Download PNG</button>
           <p className="muted small">Tap the card edges or swipe to move through. Your final card is a summary you can share.</p>
           {coverBusy && <p role="status" className="small muted">Preparing cover images…</p>}
-          {!coverBusy && stats.finished.some((entry) => !entry.coverUrls?.some((url) => covers[url])) && <p className="small muted">Some covers are missing. Book titles appear instead.</p>}
+          {!coverBusy && stats.finished.some((entry) => !entry.coverUrls?.some((url) => covers[url])) && <p className="small muted">Some covers are missing. The collage shows available cover images.</p>}
           {exportError && <p role="alert" className="notice error">{exportError}</p>}
           {message && <p role="status" className="small">{message}</p>}
         </div>
@@ -186,6 +199,24 @@ export function RecapView() {
       </details>}
     </details>}
 
+    {audible.length > 0 && <details id="audible-review" className="card recap-review" open={stats.total === 0}>
+      <summary>Audible books ({audible.filter((book) => !data.reads.some((read) => read.id === audibleId(book.asin))).length} to review)</summary>
+      <p className="small muted">Audible progress and finished flags need your confirmation. Enter your reading dates to include a book in a recap.</p>
+      <label className="recap-checkbox"><input type="checkbox" checked={showAudibleReviewed} onChange={(event) => setShowAudibleReviewed(event.target.checked)} /> Show reviewed books</label>
+      <ul className="loans">{audible.filter((book) => showAudibleReviewed || !data.reads.some((read) => read.id === audibleId(book.asin))).map((book) => {
+        const read = data.reads.find((read) => read.id === audibleId(book.asin));
+        return <li key={book.asin} className="recap-review-item"><details className="book-review"><summary><span className="review-heading"><strong>{book.title}</strong>
+          <span className="small muted">{book.authors.join(', ')}</span><span className="review-state">{read ? readStatusLabel[read.status] : 'Needs review'}</span>
+        </span></summary>
+          <p className="small muted">{audibleEvidenceLabel(book)}</p>
+          <AudiblePurchaseDate purchaseDate={book.purchaseDate} />
+          <ReadReviewForm key={JSON.stringify([read?.status, read?.finishedAt, read?.startedAt])} status={read?.status} initialDate={read?.finishedAt?.slice(0, 10) ?? ''} initialStart={read?.startedAt?.slice(0, 10) ?? ''} startOptional
+            onSave={(status, date, start) => confirmAudibleBook(db, book.asin, status, date, start)}
+            onReset={read ? () => db.reads.delete(read.id) : undefined} />
+        </details></li>;
+      })}</ul>
+      {!showAudibleReviewed && audible.every((book) => data.reads.some((read) => read.id === audibleId(book.asin))) && <p className="small muted">All Audible books reviewed.</p>}
+    </details>}
     {spotify.length > 0 && <details id="spotify-review" className="card recap-review" open={stats.total === 0}>
       <summary>Spotify reads ({spotify.filter((book) => !spotifyRead(data, book) && !spotifyFinished(book.minutes, spotifyRuntime(data, book))).length} to review)</summary>
       <p className="small muted">Review books with missing runtimes or less listening time.</p>

@@ -130,16 +130,17 @@ it('maps specific genres before general fiction and retains unknown metadata', (
   expect(recapGenre(['unmapped tag'])).toBe('Uncategorised');
 });
 
-it('renders every cover across pages, escapes user text and exports both themes at story dimensions', async () => {
-  for (let i = 0; i < 13; i++) await addPaperBook(db, { title: `Book <${i}> & "title"`, authors: [], finishedAt: '2026-01-10' });
+it('renders every available cover across pages without captions and exports all themes at story dimensions', async () => {
+  const cover = 'https://covers.openlibrary.org/b/id/42-M.jpg';
+  for (let i = 0; i < 43; i++) await addPaperBook(db, { title: `Book <${i}> & "title"`, authors: [], coverUrl: cover, finishedAt: '2026-01-10' });
   const stats = buildRecap(await entries(), { year: 2026 });
   for (const theme of themes) {
-    const cards = buildCards(stats, theme);
+    const cards = buildCards(stats, theme, { [cover]: 'data:image/jpeg;base64,YQ==' });
     expect(cards.map((card) => card.id)).toEqual(['formats', 'busiest', 'covers-1', 'covers-2', 'total', 'summary']);
     expect(cards.filter((c) => c.id.startsWith('covers-'))).toHaveLength(2);
     expect(cards.every((c) => c.svg.includes('width="1080" height="1920"'))).toBe(true);
     expect(cards.every((c) => !c.svg.includes('undefined') && !c.svg.includes('NaN'))).toBe(true);
-    expect(cards.map((c) => c.svg).join('')).toContain('&lt;0&gt; &amp;');
+    expect(cards.filter((card) => card.id.startsWith('covers-')).every((card) => !card.svg.includes('<text'))).toBe(true);
   }
   expect(escapeXml('<script>"&')).toBe('&lt;script&gt;&quot;&amp;');
 });

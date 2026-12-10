@@ -17,7 +17,8 @@ illustrations are not part of the product screens.
 - Headings scale from 40px on phones to 79px on desktop. Controls remain at least
   44px high, and dates stack at the narrowest phone width.
 - The app stays light regardless of system appearance, matching the reference.
-  Recaps offer Playful and an optional monochrome Ink palette with the same accent.
+  Recaps offer Playful, an optional monochrome Ink palette, and Ripple with a
+  blue-to-cyan gradient, translucent elliptical layers and white mini stat cards.
 - Recap SVGs embed the local font files so previews and 1080×1920 PNG exports
   match offline. Cards have no calculation notes or footer wordmark.
 - Recaps use portrait story cards with a dominant statistic, segmented progress,
@@ -25,9 +26,12 @@ illustrations are not part of the product screens.
   Playback is optional, pauses while holding a card, and ends on the summary.
   Respect reduced-motion preferences and keep navigation/share controls visible.
 - Build the story from positive, available metrics only. Omit empty cards and
-  zero values, preserve every finished book in the cover wall, and finish with
-  a summary containing up to five positive statistics.
+  zero values, show available book covers in the collage, and finish with
+  a summary with a finished-book headline and up to eight positive stat cards.
+  The stat cards use two columns and shrink to fit up to four rows. Give pages,
+  listening time, unique authors and unique genres room before similar discoveries;
+  skip new-author/genre totals when they repeat the corresponding unique count.
 
 Shared UI tokens live in src/styles.css; font definitions in src/fonts.css.
-Recap colours live in themes/paper and themes/midnight, and card layouts in
+Recap colours live in themes/paper, themes/midnight and themes/ripple, and card layouts in
 src/recap/cards.ts. The theme IDs remain stable for compatibility.
