@@ -1,12 +1,13 @@
 import type { BookFormat, SourceId } from '@importers/types';
-import { type BookendDB, type Edition, type Read, type ReadingEvent, type Work, newId } from '../db';
+import { type BookendDB, type Edition, type LibraryItem, type ImportBatch, type Read, type ReadingEvent, type Work, newId } from '../db';
 import { libbyLoans, type Loan } from '../loans';
 import genreMap from './genres.json';
 import { isCoverUrl, missingCover } from './coverUrls';
 import { spotifyAutomaticReads } from './spotify';
 import { reviewDates } from './reviewDates';
+import { audibleBooks, audibleId } from '../audible';
 
-export interface RecapData { works: Work[]; editions: Edition[]; events: ReadingEvent[]; reads: Read[] }
+export interface RecapData { works: Work[]; editions: Edition[]; events: ReadingEvent[]; reads: Read[]; libraryItems?: LibraryItem[]; importBatches?: ImportBatch[] }
 export interface RecapEntry extends Read { work: Work; editions: Edition[]; sources: SourceId[]; coverUrls?: string[]; libbyBorrowedAt?: string }
 export interface Period { year: number; quarter?: number }
 export const periodLabel = ({ year, quarter }: Period) => quarter ? `Q${quarter} ${year}` : `${year}`;
@@ -19,14 +20,15 @@ export function inPeriod(date: string | undefined, period: Period): boolean {
 }
 
 export async function loadRecapData(db: BookendDB): Promise<RecapData> {
-  return db.transaction('r', [db.works, db.editions, db.events, db.reads], async () => ({
+  return db.transaction('r', [db.works, db.editions, db.events, db.reads, db.libraryItems, db.importBatches], async () => ({
     works: await db.works.toArray(), editions: await db.editions.toArray(),
-    events: await db.events.toArray(), reads: await db.reads.toArray(),
+    events: await db.events.toArray(), reads: await db.reads.toArray(), libraryItems: await db.libraryItems.toArray(), importBatches: await db.importBatches.toArray(),
   }));
 }
 
 /** Finish dates entered for paper books are already explicit confirmations. */
 export function recapEntries(data: RecapData): RecapEntry[] {
+  const audible = new Map(audibleBooks(data.libraryItems ?? [], data.importBatches ?? []).map((item) => [audibleId(item.asin), item]));
   const works = new Map(data.works.map((w) => [w.id, w]));
   const editions = new Map(data.editions.map((e) => [e.id, e]));
   const loans = libbyLoans(data.events);
@@ -60,12 +62,14 @@ export function recapEntries(data: RecapData): RecapEntry[] {
       }
     }
     const sources = [...new Set(linked.map((e) => e.source))];
+    const libraryItem = audible.get(read.id);
+    if (libraryItem && !sources.includes('audible')) sources.push('audible');
     if (!sources.length && read.formats.includes('paper')) sources.push('paper');
     const linkedLoans = read.formats.includes('audio') ? loans.filter((loan) => read.id === loanReadId(loan)
       || loan.eventIds.some((id) => read.eventIds?.includes(id))) : [];
     const libbyBorrowedAt = linkedLoans.length === 1 ? linkedLoans[0].borrowedAt : undefined;
     const listening = linked.filter((e) => e.type === 'listened' && nonnegative(e.value) !== undefined);
-    const genres = recordedGenres(read.genres).length ? recordedGenres(read.genres) : recordedGenres(linked.flatMap((e) => e.genres ?? []));
+    const genres = recordedGenres(read.genres).length ? recordedGenres(read.genres) : recordedGenres([...linked.flatMap((e) => e.genres ?? []), ...(libraryItem?.genres ?? [])]);
     const durationMinutes = positive(read.durationMinutes) ?? linked.filter((e) => !e.format || e.format === 'audio').map((e) => positive(e.durationMinutes)).find((value) => value !== undefined);
     const coverUrls = [...new Set([...linked.filter((e) => e.source === 'libby').map((e) => e.extra?.coverUrl), work.coverUrl]
       .filter(isCoverUrl).filter((url) => !missingCover(url, work.missingCoverUrls)))];
@@ -203,7 +207,7 @@ export async function confirmLoan(db: BookendDB, loan: Loan, status: Read['statu
   const dates = reviewDates(status, date, startedAt);
   if (!loan.eventIds.length) throw new Error('This loan has no source evidence.');
   if (dates.finishedAt && loan.borrowedAt && dates.finishedAt.slice(0, 10) < loan.borrowedAt.slice(0, 10)) throw new Error('The finish date must be on or after the borrow date.');
-  await db.transaction('rw', [db.works, db.editions, db.events, db.reads], async () => {
+  await db.transaction('rw', [db.works, db.editions, db.events, db.reads, db.libraryItems, db.importBatches], async () => {
     const events = await db.events.bulkGet(loan.eventIds);
     if (events.some((e) => !e)) throw new Error('This import was removed. Reload the recap.');
     const previous = await db.reads.get(loanReadId(loan));

@@ -5,6 +5,7 @@ import { db } from '../db';
 import { Select } from '../components/Select';
 import { ReadStatusReview } from '../components/ReadStatusReview';
 import { entryPages, entryRuntime } from '../recap/data';
+import { audibleEvidenceLabel } from '../audible';
 import { filterReadingRecords, formatLabels, loadReadsData, readingRecords, readingYear, readingStatusLabels, sourceLabels, type ReadingRecord, type ReadingStatus, type ReadingYear } from '../reads';
 
 const day = (value: string) => new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -25,6 +26,13 @@ function BookDetails({ item }: { item: ReadingRecord }) {
   return <dl className="read-details">
     {item.formats.length > 0 && <div><dt>Format</dt><dd>{item.formats.map((format) => formatLabels[format]).join(', ')}</dd></div>}
     {item.sources.length > 0 && <div><dt>Source</dt><dd>{item.sources.map((source) => sourceLabels[source]).join(', ')}</dd></div>}
+    {item.audible && <>
+      <div><dt>Audible status</dt><dd>{audibleEvidenceLabel(item.audible)}</dd></div>
+      <div><dt>ASIN</dt><dd>{item.audible.asin}</dd></div>
+      {item.audible.subtitle && <div><dt>Subtitle</dt><dd>{item.audible.subtitle}</dd></div>}
+      {item.audible.seriesTitle && <div><dt>Series</dt><dd>{item.audible.seriesTitle}{item.audible.seriesSequence ? ` · ${item.audible.seriesSequence}` : ''}</dd></div>}
+      {item.audible.narrators.length > 0 && <div><dt>Narrators</dt><dd>{item.audible.narrators.join(', ')}</dd></div>}
+    </>}
     {item.startedAt && <div><dt>Started</dt><dd>{day(item.startedAt)}</dd></div>}
     {item.endedAt && <div><dt>{item.status === 'abandoned' ? 'Set aside' : 'Finished'}</dt><dd>{day(item.endedAt)}</dd></div>}
     {item.genres.length > 0 && <div><dt>Genres</dt><dd>{item.genres.join(', ')}</dd></div>}

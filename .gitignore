@@ -24,3 +24,6 @@ credentials*.json
 service-account*.json
 bookend-backup*.json
 Streaming_History_*.json
+audible-library*.json
+audible-library*.csv
+audible-library*.tsv

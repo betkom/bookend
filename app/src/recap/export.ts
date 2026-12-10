@@ -3,7 +3,7 @@ import { isCoverUrl } from './coverUrls';
 
 export type CoverResult = { status: 'ready'; data: string } | { status: 'missing' | 'error' };
 
-/** Fetch imported Libby covers or Open Library art; persist readable images for export. */
+/** Fetch imported covers or Open Library art; persist readable images for export. */
 export async function loadCoverResult(url: string, fetchFn: typeof fetch = fetch): Promise<CoverResult> {
   if (!isCoverUrl(url)) return { status: 'error' };
   try {

@@ -1,5 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { BookFormat, EventType, SourceId } from '@importers/types';
+import type { AudibleLibraryItem, BookFormat, EventType, SourceId } from '@importers/types';
+
+export interface LibraryItem extends AudibleLibraryItem { id: string; batchId: string; source: 'audible' }
 
 /** One book, independent of edition or format. */
 export interface Work {
@@ -28,7 +30,7 @@ export interface Edition {
   pages?: number;
   pagesSource?: 'open-library-edition' | 'open-library-median';
   durationMinutes?: number;
-  durationSource?: 'open-library-edition' | 'open-library-work' | 'libby-catalogue' | 'manual';
+  durationSource?: 'open-library-edition' | 'open-library-work' | 'libby-catalogue' | 'audible' | 'manual';
   libbyTitleId?: string;
   libbyRuntimeCheckedAt?: string;
   metadataCheckedAt?: string;
@@ -84,6 +86,7 @@ export interface ImportBatch {
   fileName: string;
   importedAt: string;
   eventCount: number;
+  itemCount?: number;
   /** Manual catalogue entry, including books with no reading dates. */
   editionId?: string;
   /** SHA-256 of the file text, used to warn about importing the same file twice. */
@@ -96,6 +99,7 @@ export class BookendDB extends Dexie {
   events!: EntityTable<ReadingEvent, 'id'>;
   reads!: EntityTable<Read, 'id'>;
   importBatches!: EntityTable<ImportBatch, 'id'>;
+  libraryItems!: EntityTable<LibraryItem, 'id'>;
 
   constructor(name = 'bookend') {
     super(name);
@@ -106,6 +110,7 @@ export class BookendDB extends Dexie {
       reads: 'id, workId, status, finishedAt',
       importBatches: 'id, source, importedAt, contentHash',
     });
+    this.version(2).stores({ libraryItems: 'id, batchId, source, asin, [source+asin]' });
   }
 }
 

@@ -6,7 +6,7 @@ if (args.length && (args.length !== 2 || args[0] !== '--ref' || args[1].startsWi
 const ref = args[1];
 const git = (...args) => execFileSync('git', args, { maxBuffer: 20 * 1024 * 1024 });
 const files = git(...(ref ? ['ls-tree', '-r', '--name-only', '-z', ref] : ['ls-files', '-z'])).toString().split('\0').filter(Boolean);
-const privatePath = /(^|\/)(private-exports|node_modules|dist|dev-dist|\.codex|\.agents|\.aws|\.ssh)(\/|$)|(^|\/)\.env(?:\..*)?$|\.(?:pem|key|p12|pfx)$|(^|\/)(?:bookend-backup.*|Streaming_History_.*|credentials.*|service-account.*)\.json$/i;
+const privatePath = /(^|\/)(private-exports|node_modules|dist|dev-dist|\.codex|\.agents|\.aws|\.ssh)(\/|$)|(^|\/)\.env(?:\..*)?$|\.(?:pem|key|p12|pfx)$|(^|\/)(?:bookend-backup.*|Streaming_History_.*|credentials.*|service-account.*)\.json$|(^|\/)audible-library.*\.(?:json|csv|tsv)$/i;
 const secrets = /(?:gh[pousr]_[a-zA-Z0-9]{30,}|github_pat_[a-zA-Z0-9_]{40,}|AKIA[0-9A-Z]{16}|sk-[a-zA-Z0-9]{32,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/;
 const localPath = /\/(?:Users|home)\/[^\s/]+\//;
 const problems = [];

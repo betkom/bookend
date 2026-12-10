@@ -12,7 +12,7 @@ export function ReadStatusReview({ item, data, onSaved, onReset }: {
   const spotify = spotifyBooks(data.events).find((book) => book.id === item.id);
   const status: Read['status'] | undefined = read?.status
     ?? (item.status === 'in-progress' || item.status === 'finished' || item.status === 'abandoned' ? item.status : undefined);
-  const date = (read?.finishedAt ?? item.endedAt ?? spotify?.lastPlayedAt ?? item.loan?.returnedAt ?? new Date().toISOString()).slice(0, 10);
+  const date = (read?.finishedAt ?? item.endedAt ?? spotify?.lastPlayedAt ?? item.loan?.returnedAt ?? (item.sources.includes('audible') ? '' : new Date().toISOString())).slice(0, 10);
   const start = (read?.startedAt ?? item.startedAt ?? '').slice(0, 10);
   return <div className="read-status-review">
     <h3>Review status</h3>

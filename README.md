@@ -16,7 +16,7 @@ yearly recaps.
 | 1 | App shell, storage, importer contract, Libby importer, paper books (scan/search), backup | ✅ in progress |
 | 2 | Matching to Open Library works, cross-format merge, review inbox | Partially implemented: ISBN/title matching and Libby/Spotify review are available; full cross-format merging and a unified matching/merge inbox remain planned |
 | 3 | Quarterly/yearly recap cards (1080×1920) and sharing | ✅ implemented |
-| 4 | Audible importer (audible-cli export) | planned |
+| 4 | Audible importer (audible-cli export) | ✅ JSON, CSV and TSV library files |
 | 5 | Spotify importer (extended streaming history) | ✅ importer, runtime-based completion, and review implemented |
 
 ## Getting started
@@ -26,7 +26,7 @@ npm install
 npm run dev     # http://localhost:5173
 npm test        # Vitest, including all fixtures
 npm run build   # static PWA in dist/
-npm run try-import -- <export file> --source spotify   # or --source libby
+npm run try-import -- <export file> --source spotify   # or --source libby / audible
 ```
 
 Requires Node 20+.
@@ -47,6 +47,7 @@ app/                 React + Vite PWA
 importers/
   types.ts           the importer contract
   libby/             Libby timeline importer + tests
+  audible/           audible-cli library snapshot importer + tests
   spotify/           Spotify extended streaming history importer + tests
 fixtures/<source>/   synthetic exports used as regression tests
 themes/              recap card palettes (Playful, Ink)
@@ -85,6 +86,36 @@ undoing an entry removes it from Reads. Older undated entries are recovered only
 when their saved title identifies a single paper edition. Ambiguous legacy entries
 are not guessed. Separate recorded rereads remain separate; cross-source merging
 is not yet supported.
+
+## Audible imports
+
+Install the Python [audible-cli](https://github.com/mkb79/audible-cli), run `audible quickstart`, select your marketplace and external-browser login, then export your library:
+
+```sh
+audible library export --format json --output audible-library.json
+```
+
+Choose **Audible** in Import and select that file. JSON is recommended; CSV and TSV also work. Bookend receives the exported library, not your login or CLI authentication file. The import includes unread, partly listened and marked-finished titles. Audible's progress and finished flag are evidence for review; they do not establish a reading date or measured listening time. Confirm a status and enter dates in Reads or Recap to include a book in a dated recap. Reimporting a changed library refreshes its evidence without duplicating books. You can undo each import in Data. Do not put real exports in the repository.
+
+Books appear immediately in **Reads → Audible → Undated**. Expand a book to see
+its Audible flag and reported percentage, ASIN, subtitle, narrators, series,
+genres and full runtime. Finished flags and percentages can disagree; neither
+creates an automatic finish. Missing progress stays unknown. A reported 100%
+needs review even when Audible hasn't marked the book finished.
+
+Snapshots are matched by ASIN. The newest imported evidence for each book wins;
+undoing it restores the previous snapshot and keeps your explicit review while
+another import still contains the book. Removing its last import removes its
+review. Source runtime takes priority over catalogue estimates; manually entered
+runtime and reviewed catalogue matches are preserved. Audible covers also work
+in recap cards and are cached after loading. Backups include all snapshots and
+reviews; older Bookend backups remain supported. Cross-source merging and separate
+Audible rereads are not yet supported.
+
+The importer has been checked against a real library export, including nullable
+runtime/progress fields and finished flags that disagree with percentages.
+Only invented records are stored as regression fixtures; see
+[fixtures/audible/README.md](fixtures/audible/README.md).
 
 ## Spotify imports
 

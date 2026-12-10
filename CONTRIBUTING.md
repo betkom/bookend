@@ -9,6 +9,7 @@ Thanks for helping. The two easiest ways in are **adding an importer** and
   the public Libby/OverDrive catalogue; imported cover URLs take priority.
 - Importers parse files the user downloaded. No scraping, no stored credentials.
 - Every importer ships with a synthetic fixture and a test.
+- Library exports without reading dates may return `libraryItems` instead of dated events; never turn purchase or export dates into reading dates.
 - Never commit a real export, even anonymised. Use the git-ignored `private-exports/` folder for your private exports.
 
 ## Add an importer
@@ -20,7 +21,9 @@ Thanks for helping. The two easiest ways in are **adding an importer** and
    uses invented or public-domain books. Document the format in `fixtures/<source>/README.md`.
 3. **Write the importer** in `importers/<source>/index.ts`, exporting an object that
    implements `Importer` from [`importers/types.ts`](importers/types.ts):
-   - `parse(text, fileName)` returns `{ events, warnings }`.
+   - `parse(text, fileName)` returns `{ events, warnings }`, optionally with
+     `libraryItems` for undated Audible library snapshots. Keep flags and percentages
+     as review evidence; do not invent reading events from them.
    - Emit one `RawEvent` per fact: `borrowed`, `returned`, `started`, `listened`,
      `progress` or `finished`, with the raw title/author as they appear in the file.
    - Preserve exported `genres` and full audiobook `durationMinutes` when available.

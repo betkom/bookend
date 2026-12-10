@@ -1,0 +1,50 @@
+[
+  {
+    "asin": "B000TEST01", "authors": "Ada Rowan", "genres": "Fantasy, Fiction, Fantasy",
+    "is_finished": true, "date_added": "2025-02-01", "narrators": "M. Vale",
+    "percent_complete": 100.0, "cover_url": "https://m.media-amazon.com/images/I/synthetic-clock.jpg",
+    "purchase_date": "2025-02-01T10:00:00.000Z", "rating": "4.5", "num_ratings": 100,
+    "release_date": "2024-06-01", "runtime_length_min": 420, "series_title": "The Garden Stories",
+    "series_sequence": "1", "subtitle": "A Tale of Lost Hours", "title": "The Clock Garden"
+  },
+  {
+    "asin": "B000TEST02", "authors": "Nico Reed, Ada Rowan", "genres": "Fiction, Mystery",
+    "is_finished": false, "date_added": "2025-03-02T08:30:00.000Z", "narrators": "L. Harbor, M. Vale",
+    "percent_complete": 35.5, "cover_url": "https://m.media-amazon.com/images/I/synthetic-harbor.jpg",
+    "purchase_date": "2025-03-02T08:30:00.000Z", "rating": "4.0", "num_ratings": 20,
+    "release_date": "2024-12-01", "runtime_length_min": 310, "series_title": null,
+    "series_sequence": null, "subtitle": null, "title": "The Quiet Harbor"
+  },
+  {
+    "asin": "B000TEST03", "authors": "J. Moss", "genres": "Travel",
+    "is_finished": false, "date_added": "2025-04-01T12:00:00.000Z", "narrators": null,
+    "percent_complete": 0.0, "cover_url": "https://m.media-amazon.com/images/I/synthetic-atlas.jpg",
+    "purchase_date": "2025-04-01T12:00:00.000Z", "rating": "3.5", "num_ratings": 15,
+    "release_date": "2025-01-01", "runtime_length_min": null, "series_title": null,
+    "series_sequence": null, "subtitle": null, "title": "A Small Atlas"
+  },
+  {
+    "asin": "B000TEST04", "authors": "L. Dawn", "genres": "Fiction",
+    "is_finished": false, "date_added": "2025-05-01T12:00:00.000Z", "narrators": null,
+    "percent_complete": null, "cover_url": "https://m.media-amazon.com/images/I/synthetic-unmarked.jpg",
+    "purchase_date": "2025-05-01T12:00:00.000Z", "rating": "-", "num_ratings": 0,
+    "release_date": "2025-02-01", "runtime_length_min": null, "series_title": null,
+    "series_sequence": null, "subtitle": null, "title": "An Unmarked Book"
+  },
+  {
+    "asin": "B000TEST05", "authors": "Ada Rowan", "genres": "Fantasy",
+    "is_finished": true, "date_added": "2025-06-01T12:00:00.000Z", "narrators": "M. Vale",
+    "percent_complete": 0.0, "cover_url": "https://m.media-amazon.com/images/I/synthetic-orchard.jpg",
+    "purchase_date": "2025-06-01T12:00:00.000Z", "rating": "4.0", "num_ratings": 12,
+    "release_date": "2025-03-01", "runtime_length_min": 120, "series_title": "The Garden Stories",
+    "series_sequence": "2", "subtitle": null, "title": "The Glass Orchard"
+  },
+  {
+    "asin": "B000TEST06", "authors": "Nico Reed", "genres": "Fiction",
+    "is_finished": false, "date_added": "2025-07-01T12:00:00.000Z", "narrators": "L. Harbor",
+    "percent_complete": 100.0, "cover_url": "https://m.media-amazon.com/images/I/synthetic-lantern.jpg",
+    "purchase_date": "2025-07-01T12:00:00.000Z", "rating": "4.0", "num_ratings": 8,
+    "release_date": "2025-04-01", "runtime_length_min": 180, "series_title": null,
+    "series_sequence": null, "subtitle": null, "title": "The Last Lantern"
+  }
+]

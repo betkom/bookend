@@ -35,7 +35,7 @@ export function DataView() {
   }
 
   async function undo(id: string, name: string) {
-    if (!confirm(`Remove "${name}" and all events it added?`)) return;
+    if (!confirm(`Remove "${name}" and all data it added?`)) return;
     await undoBatch(db, id);
   }
 
@@ -75,7 +75,7 @@ export function DataView() {
                 <strong>{b.fileName}</strong>
                 <span className="muted small">
                   {' '}
-                  · {new Date(b.importedAt).toLocaleString()} · {b.eventCount} events
+                  · {new Date(b.importedAt).toLocaleString()} · {b.itemCount !== undefined ? `${b.itemCount} library books` : `${b.eventCount} events`}
                 </span>
               </span>
               <button className="link danger" onClick={() => undo(b.id, b.fileName)}>

@@ -1,16 +1,17 @@
 import type { BookFormat, SourceId } from '@importers/types';
-import type { BookendDB, Edition, ImportBatch, ReadingEvent, Work } from './db';
+import type { BookendDB, Edition, ImportBatch, LibraryItem, ReadingEvent, Work } from './db';
 import { libbyLoans, type Loan } from './loans';
 import { loadRecapData, recapEntries, loanReadId, type RecapData, type RecapEntry } from './recap/data';
 import { spotifyBooks, spotifyEdition, spotifyFinished, spotifyRead, spotifyRuntime } from './recap/spotify';
 import { isCoverUrl, missingCover } from './recap/coverUrls';
+import { audibleBooks, audibleId } from './audible';
 
 export type ReadingYear = number | 'all' | 'undated';
 export const readingYear = (item: ReadingRecord) => item.activityAt ? new Date(item.activityAt).getUTCFullYear() : undefined;
 
-export type ReadingStatus = 'not-started' | 'in-progress' | 'finished' | 'abandoned';
+export type ReadingStatus = 'not-started' | 'in-progress' | 'finished' | 'abandoned' | 'needs-review';
 export const readingStatusLabels: Record<ReadingStatus, string> = {
-  'not-started': 'Not started', 'in-progress': 'In progress', finished: 'Finished', abandoned: 'Abandoned',
+  'not-started': 'Not started', 'in-progress': 'In progress', finished: 'Finished', abandoned: 'Abandoned', 'needs-review': 'Needs review',
 };
 export const sourceLabels: Record<SourceId, string> = { paper: 'Paper', libby: 'Libby', spotify: 'Spotify', audible: 'Audible' };
 export const formatLabels: Record<BookFormat, string> = { paper: 'Paper', ebook: 'Ebook', audio: 'Audiobook' };
@@ -32,10 +33,11 @@ export interface ReadingRecord {
   loan?: Loan;
   eventIds: string[];
   batchId?: string;
+  audible?: LibraryItem;
 }
 export interface ReadsData extends RecapData { batches: ImportBatch[] }
 export async function loadReadsData(db: BookendDB): Promise<ReadsData> {
-  return db.transaction('r', [db.works, db.editions, db.events, db.reads, db.importBatches], async () => ({
+  return db.transaction('r', [db.works, db.editions, db.events, db.reads, db.importBatches, db.libraryItems], async () => ({
     ...await loadRecapData(db), batches: await db.importBatches.toArray(),
   }));
 }
@@ -57,13 +59,25 @@ function record(data: ReadsData, id: string, events: ReadingEvent[], edition?: E
 /** Presentation only: loan and partial-reading activity never changes recap completion. */
 export function readingRecords(data: ReadsData): ReadingRecord[] {
   const entries = recapEntries(data);
+  const audible = audibleBooks(data.libraryItems ?? [], data.importBatches ?? []);
   const result: ReadingRecord[] = entries.filter((entry) => entry.status !== 'not-read').map((entry) => ({
     id: entry.id, work: entry.work, editions: entry.editions, status: entry.status === 'in-progress' ? 'in-progress' : entry.status === 'abandoned' ? 'abandoned' : 'finished',
     sources: entry.sources, formats: entry.formats, startedAt: entry.startedAt, endedAt: entry.finishedAt,
     activityAt: entry.finishedAt ?? entry.startedAt, coverUrls: entry.coverUrls ?? [], genres: entry.genres?.length ? entry.genres : entry.work.genres,
     minutesListened: entry.minutesListened, entry, eventIds: entry.eventIds ?? [],
     batchId: entry.batchId ?? data.events.find((event) => event.id === entry.id && event.source === 'paper')?.batchId,
+    audible: audible.find((book) => audibleId(book.asin) === entry.id),
   }));
+  for (const book of audible) {
+    const id = audibleId(book.asin);
+    if (data.reads.some((read) => read.id === id)) continue;
+    const work = data.works.find((work) => work.id === id) ?? { id, title: book.title, authors: book.authors, genres: book.genres, coverUrl: book.coverUrl };
+    const edition = data.editions.find((edition) => edition.id === `${id}:audio`);
+    const status = book.isFinished || book.percentComplete === undefined || book.percentComplete === 100 ? 'needs-review' : book.percentComplete > 0 ? 'in-progress' : 'not-started';
+    result.push({ id, work, editions: edition ? [edition] : [], status, sources: ['audible'], formats: ['audio'],
+      coverUrls: [...new Set([work.coverUrl, book.coverUrl].filter(isCoverUrl).filter((url) => !missingCover(url, work.missingCoverUrls)))],
+      genres: book.genres, durationMinutes: edition?.durationMinutes ?? book.durationMinutes, eventIds: [], audible: book });
+  }
   const usedEvents = new Set(entries.flatMap((entry) => entry.eventIds ?? []));
   const paper = data.events.filter((event) => event.source === 'paper' && event.editionId)
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp) || Number(b.type === 'started') - Number(a.type === 'started') || a.id.localeCompare(b.id));

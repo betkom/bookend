@@ -7,9 +7,9 @@ import type { BookendDB } from './db';
  */
 
 export const BACKUP_FORMAT = 'bookend-backup';
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 
-const TABLES = ['works', 'editions', 'events', 'reads', 'importBatches'] as const;
+const TABLES = ['works', 'editions', 'events', 'reads', 'importBatches', 'libraryItems'] as const;
 type TableName = (typeof TABLES)[number];
 
 export interface Backup {

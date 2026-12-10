@@ -64,3 +64,14 @@ it('rejects unrelated URLs in an imported file', async () => {
   expect(await loadCoverResult('https://example.org/private.png', request as typeof fetch)).toEqual({ status: 'error' });
   expect(request).not.toHaveBeenCalled();
 });
+
+it('uses Audible covers for recap export and rejects lookalike domains and credentials', async () => {
+  mockImageConversion();
+  const audible = 'https://m.media-amazon.com/images/I/synthetic-cover.jpg';
+  const request = vi.fn(async () => new Response('a', { headers: { 'Content-Type': 'image/jpeg' } }));
+  expect(await loadFirstCover([audible], request as typeof fetch)).toMatchObject({ url: audible, data: 'data:image/jpeg;base64,YQ==' });
+  for (const url of ['https://m.media-amazon.com.evil.test/a.jpg', 'http://m.media-amazon.com/a.jpg', 'https://user:password@m.media-amazon.com/a.jpg']) {
+    expect(await loadCoverResult(url, request as typeof fetch)).toEqual({ status: 'error' });
+  }
+  expect(request).toHaveBeenCalledTimes(1);
+});
