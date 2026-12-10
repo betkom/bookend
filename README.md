@@ -103,6 +103,10 @@ genres and full runtime. Finished flags and percentages can disagree; neither
 creates an automatic finish. Missing progress stays unknown. A reported 100%
 needs review even when Audible hasn't marked the book finished.
 
+Status reviews in Reads and Recap show **Purchased** when the export supplies a
+purchase date, as a reference while entering reading dates. The purchase date
+does not fill in the start or finish date.
+
 Snapshots are matched by ASIN. The newest imported evidence for each book wins;
 undoing it restores the previous snapshot and keeps your explicit review while
 another import still contains the book. Removing its last import removes its

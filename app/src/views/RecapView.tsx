@@ -1,4 +1,5 @@
 import { Select } from '../components/Select';
+import { AudiblePurchaseDate } from '../components/AudiblePurchaseDate';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Read } from '../db';
@@ -202,6 +203,7 @@ export function RecapView() {
           <span className="small muted">{book.authors.join(', ')}</span><span className="review-state">{read ? readStatusLabel[read.status] : 'Needs review'}</span>
         </span></summary>
           <p className="small muted">{audibleEvidenceLabel(book)}</p>
+          <AudiblePurchaseDate purchaseDate={book.purchaseDate} />
           <ReadReviewForm key={JSON.stringify([read?.status, read?.finishedAt, read?.startedAt])} status={read?.status} initialDate={read?.finishedAt?.slice(0, 10) ?? ''} initialStart={read?.startedAt?.slice(0, 10) ?? ''} startOptional
             onSave={(status, date, start) => confirmAudibleBook(db, book.asin, status, date, start)}
             onReset={read ? () => db.reads.delete(read.id) : undefined} />

@@ -4,6 +4,7 @@ import type { ReadingRecord, ReadsData } from '../reads';
 import { saveReadingReview } from '../readReview';
 import { ReadReviewForm } from '../recap/ReadReviewForm';
 import { spotifyBooks } from '../recap/spotify';
+import { AudiblePurchaseDate } from './AudiblePurchaseDate';
 
 export function ReadStatusReview({ item, data, onSaved, onReset }: {
   item: ReadingRecord; data: ReadsData; onSaved: (readId: string, title: string) => void; onReset: () => void;
@@ -16,6 +17,7 @@ export function ReadStatusReview({ item, data, onSaved, onReset }: {
   const start = (read?.startedAt ?? item.startedAt ?? '').slice(0, 10);
   return <div className="read-status-review">
     <h3>Review status</h3>
+    {item.audible && <AudiblePurchaseDate purchaseDate={item.audible.purchaseDate} />}
     <ReadReviewForm key={JSON.stringify([read?.status, read?.finishedAt, read?.startedAt])} status={status}
       initialDate={date} initialStart={start} startOptional={!spotify}
       onSave={async (status, date, start) => {
