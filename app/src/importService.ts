@@ -196,7 +196,7 @@ export async function addPaperDate(db: BookendDB, editionId: string, type: 'star
       value: type === 'finished' && edition.format !== 'audio' ? edition.pages : undefined,
       editionId,
     },
-  ]);
+  ], []);
   return batch;
 }
 
