@@ -4,6 +4,7 @@ import midnight from '../../../themes/midnight/theme.json';
 import ripple from '../../../themes/ripple/theme.json';
 import rippleIcons from '../../../themes/ripple/icons.svg?raw';
 import { summaryMetrics, type StatIcon } from './summary';
+import { coverCollagePages } from './collage';
 
 export type Theme = typeof paper & {
   backgroundStyle?: string;
@@ -192,11 +193,12 @@ export function buildCards(stats: RecapStats, theme: Theme, covers: Record<strin
       .map((url) => covers[url]).find((data) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(data ?? ''));
     return cover ? [{ title: entry.work.title, cover }] : [];
   });
-  const columns = 6, rows = 7, perPage = columns * rows;
-  for (let page = 0; page < Math.ceil(artwork.length / perPage); page++) {
-    const entries = artwork.slice(page * perPage, (page + 1) * perPage);
-    const width = 1080 / columns, height = 1920 / rows;
-    const wall = entries.map((entry, i) => `<image x="${i % columns * width}" y="${Math.floor(i / columns) * height}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" href="${entry.cover}"/>`).join('');
+  for (const [page, layout] of coverCollagePages(artwork.length).entries()) {
+    const entries = artwork.slice(layout.start, layout.start + layout.cells.length);
+    const wall = entries.map((entry, i) => {
+      const { x, y, width, height } = layout.cells[i];
+      return `<image x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" href="${entry.cover}"/>`;
+    }).join('');
     cards.push({ id: `covers-${page + 1}`, title: 'Book cover collage', description: entries.map((entry) => entry.title).join('. '),
       svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="${theme.surface}"/>${wall}</svg>` });
   }
