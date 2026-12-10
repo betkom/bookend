@@ -27,7 +27,10 @@ illustrations are not part of the product screens.
   Respect reduced-motion preferences and keep navigation/share controls visible.
 - Build the story from positive, available metrics only. Omit empty cards and
   zero values, show available book covers in the collage, and finish with
-  a summary containing up to five positive statistics.
+  a summary with a finished-book headline and up to eight positive stat cards.
+  The stat cards use two columns and shrink to fit up to four rows. Give pages,
+  listening time, unique authors and unique genres room before similar discoveries;
+  skip new-author/genre totals when they repeat the corresponding unique count.
 
 Shared UI tokens live in src/styles.css; font definitions in src/fonts.css.
 Recap colours live in themes/paper, themes/midnight and themes/ripple, and card layouts in

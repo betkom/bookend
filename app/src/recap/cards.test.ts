@@ -76,7 +76,7 @@ describe('adaptive recap stories', () => {
     expect(cards.at(-2)?.id).toBe('total');
     expect(cards.at(-2)?.description).toContain('2 abandoned');
     expect(cards.at(-1)?.id).toBe('summary');
-    expect(cards.at(-1)?.description.split('. ')).toHaveLength(5);
+    expect(cards.at(-1)?.description.split('. ')).toHaveLength(9);
     expect(buildCards(stats, themes[0]).find((card) => card.id === 'total')?.description).not.toContain('abandoned');
   });
 });
@@ -108,7 +108,7 @@ describe('Ripple recap theme', () => {
     expect(cards.map(({ id, description }) => ({ id, description })))
       .toEqual(buildCards(stats, themes[0]).map(({ id, description }) => ({ id, description })));
     const summary = cards.at(-1)!;
-    expect(summary.svg.match(/data-stat-tile=/g)).toHaveLength(4);
+    expect(summary.svg.match(/data-stat-tile=/g)).toHaveLength(7);
     expect(summary.svg).toContain('12,345');
     expect(summary.svg).toContain('ripple-icon-time');
     for (const card of cards) {

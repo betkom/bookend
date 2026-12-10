@@ -256,6 +256,14 @@ dated recaps. This total also includes unreviewed manual start dates and Spotify
 listening activity with known start dates; an unconfirmed loan or purchase alone
 doesn't establish a start.
 
+Summary cards show up to eight available stats beneath the finished-book total.
+The two-column grid shrinks to fit up to four rows. Books started, listening time,
+pages, unique authors and unique genres appear first, followed by in-progress
+books, optional abandoned books and distinct discovery counts. New-author and
+new-genre cards are omitted when they repeat their corresponding unique totals.
+Missing or zero stats don't reserve a slot. **Show abandoned count** also controls
+the abandoned summary card.
+
 The busiest-month card celebrates the month you finished the most books with a
 playful quip, followed by your top three months and their finished-book counts.
 It uses the selected year or quarter, shows fewer months when that's all you've

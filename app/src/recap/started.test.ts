@@ -24,7 +24,7 @@ it('counts in-progress, finished and abandoned reads in the period while excludi
   expect(buildRecap(entries, { year: 2026, quarter: 2 }).started).toBe(0);
   for (const theme of themes) {
     const summary = buildCards(stats, theme).at(-1)!;
-    expect(summary.description).toBe('1 book finished. 3 books started');
+    expect(summary.description).toBe('1 book finished. 3 books started. 1 book in progress');
     expect(summary.svg).toContain('books started');
     expect(buildCards(stats, theme, {}, false).at(-1)?.description).toContain('3 books started');
   }
