@@ -182,6 +182,7 @@ export function buildRecap(entries: RecapEntry[], period: Period) {
 
   }
   const ranked = (map: Map<string, number>) => [...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const busiestMonths = ranked(months).slice(0, 3);
   return { period, finished, total: finished.length, abandoned: selected.filter((e) => e.status === 'abandoned').length, formats, sources,
     pages: finished.reduce((sum, e) => sum + (entryPages(e) ?? 0), 0),
     minutes: finished.reduce((sum, e) => sum + (entryMinutes(e) ?? 0), 0),
@@ -195,7 +196,7 @@ export function buildRecap(entries: RecapEntry[], period: Period) {
     newAuthors: [...authors].filter(([key]) => !previousAuthors.has(key)).map(([, author]) => author.name).sort((a, b) => a.localeCompare(b)),
     uniqueGenres: knownGenres.size,
     newGenres: [...knownGenres].filter(([key]) => !previousGenres.has(key)).map(([, name]) => name).sort((a, b) => a.localeCompare(b)),
-    longest, fastest, busiest: ranked(months)[0],
+    longest, fastest, busiest: busiestMonths[0], busiestMonths,
   };
 }
 export type RecapStats = ReturnType<typeof buildRecap>;

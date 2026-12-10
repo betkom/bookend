@@ -152,9 +152,27 @@ export function buildCards(stats: RecapStats, theme: Theme, covers: Record<strin
     add('fastest', 'Fastest finish', 'Your fastest finish.', hero(value, days === 0 ? '' : unit, 900) + lines(stats.fastest.title, 1350, 62, 28, 88, 3), days === 0 ? `${stats.fastest.title}: finished the same day.` : `${stats.fastest.title}: ${value} ${unit}.`);
   }
   if (stats.busiest && positive(stats.busiest[1])) {
-    const month = new Date(stats.busiest[0] + '-01T00:00:00Z').toLocaleDateString('en', { month: 'long', timeZone: 'UTC' });
-    add('busiest', 'Busiest month', 'Your busiest month.', lines(month, 920, 130, 12, 88, 2, true)
-      + text(bookCount(stats.busiest[1]), 88, 1260, 110, theme.accent, true), `${month}: ${bookCount(stats.busiest[1])} finished.`);
+    const monthName = (month: string) => new Date(month + '-01T00:00:00Z').toLocaleDateString('en', { month: 'long', timeZone: 'UTC' });
+    const month = monthName(stats.busiest[0]);
+    const months = stats.busiestMonths.filter(([, count]) => positive(count));
+    const tied = months.length > 1 && months[1][1] === stats.busiest[1];
+    const headline = `${month} was ${tied ? 'one of your busiest months.' : 'your busiest month.'}`;
+    const quips = ['You were on a roll!', 'Your bookmark barely got a break.', 'One more chapter? Make it a book.', 'A good month to get lost in a book.'];
+    // Stable for this period and winner, so the preview and shared image always agree.
+    const quip = quips[(stats.period.year + Number(stats.busiest[0].slice(5, 7)) + stats.busiest[1]) % quips.length];
+    const ranking = months.map(([key, count], i) => {
+      const y = 1200 + i * 176;
+      return `<g data-month-rank="${i + 1}"><rect x="88" y="${y}" width="904" height="148" rx="28" fill="${theme.background}"/>`
+        + `<circle cx="152" cy="${y + 74}" r="36" fill="${theme.accent}" opacity=".12"/>`
+        + `<g text-anchor="middle">${text(i + 1, 152, y + 88, 40, theme.accent, true)}</g>`
+        + text(monthName(key), 220, y + 88, 44)
+        + `<g text-anchor="end">${text(bookCount(count), 952, y + 88, 44, theme.accent, true)}</g></g>`;
+    }).join('');
+    const rankingLabel = months.length === 1 ? 'Your reading month' : `Your top ${months.length} months`;
+    add('busiest', 'Busiest month', headline, lines(quip, 770, 66, 25, 88, 3, true)
+      + text(`${bookCount(stats.busiest[1])} finished`, 88, 1040, 44, theme.accent)
+      + text(rankingLabel, 88, 1140, 36, theme.muted) + ranking,
+    `${headline} ${quip} ${bookCount(stats.busiest[1])} finished. ${rankingLabel}: ${months.map(([key, count]) => `${monthName(key)}, ${bookCount(count)}`).join('; ')}.`);
   }
 
   // Include every read, even without artwork, without labelling missing metadata on the card.

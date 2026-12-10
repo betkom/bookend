@@ -245,6 +245,12 @@ or genres do not create empty cards; zero discoveries and unused formats are
 hidden. A period with no finished books shows an empty state instead of a story.
 Book covers fall back to titles so every finished read still appears.
 
+The busiest-month card celebrates the month you finished the most books with a
+playful quip, followed by your top three months and their finished-book counts.
+It uses the selected year or quarter, shows fewer months when that's all you've
+recorded, and acknowledges tied winners. Equal counts are ordered by calendar
+month. Purchase dates, unfinished books and abandoned reads don't enter the ranking.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Adding an importer or a card theme should be a
