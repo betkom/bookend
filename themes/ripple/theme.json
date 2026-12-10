@@ -1,0 +1,15 @@
+{
+  "id": "ripple",
+  "name": "Ripple",
+  "background": "#cef2fa",
+  "surface": "#ffffff",
+  "ink": "#173a5b",
+  "accent": "#1767bc",
+  "muted": "#486681",
+  "line": "#d8eaf4",
+  "backgroundStyle": "ripple",
+  "gradientTop": "#123f91",
+  "gradientMiddle": "#247ec8",
+  "highlight": "#63d9ef",
+  "headerInk": "#f3fcff"
+}

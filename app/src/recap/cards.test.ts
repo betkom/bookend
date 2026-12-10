@@ -97,3 +97,55 @@ describe('story navigation', () => {
     expect(swipeStep(45, 40)).toBe(0);
   });
 });
+
+describe('Ripple recap theme', () => {
+  const ripple = themes.find((theme) => theme.id === 'ripple')!;
+
+  it('keeps the same facts and story order as the original themes, with self-contained layered artwork', () => {
+    const stats = { ...sparse(), pages: 12345, minutes: 7200, uniqueAuthors: 24, uniqueGenres: 3,
+      newAuthors: ['Mira', 'Cass'], newGenres: ['Fantasy'] };
+    const cards = buildCards(stats, ripple);
+    expect(cards.map(({ id, description }) => ({ id, description })))
+      .toEqual(buildCards(stats, themes[0]).map(({ id, description }) => ({ id, description })));
+    const summary = cards.at(-1)!;
+    expect(summary.svg.match(/data-stat-tile=/g)).toHaveLength(4);
+    expect(summary.svg).toContain('12,345');
+    expect(summary.svg).toContain('ripple-icon-time');
+    for (const card of cards) {
+      expect(card.svg).toContain('<linearGradient');
+      expect(card.svg).toContain('<radialGradient');
+      expect(card.svg).toContain('width="1080" height="1920"');
+      const definitions = [...card.svg.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+      const references = [...card.svg.matchAll(/(?:url\(#|href="#)([^)"]+)/g)].map((match) => match[1]);
+      expect(new Set(definitions).size).toBe(definitions.length);
+      expect(references.every((id) => definitions.includes(id))).toBe(true);
+      expect(card.svg).not.toMatch(/NaN|Infinity|<script|foreignObject/);
+    }
+    expect(cards.find((card) => card.id === 'time')?.svg).not.toContain('data-stat-tile=');
+  });
+
+  it('omits empty facts and lets an odd final mini-card span the row', () => {
+    const sparseCards = buildCards(sparse(), ripple);
+    expect(sparseCards.at(-1)?.svg).not.toContain('data-stat-tile=');
+    expect(buildCards({ ...sparse(), total: 0 }, ripple)).toEqual([]);
+    const cards = buildCards({ ...sparse(), pages: 320, uniqueAuthors: 2, uniqueGenres: 1 }, ripple);
+    const summary = cards.at(-1)!;
+    expect(summary.svg.match(/data-stat-tile=/g)).toHaveLength(3);
+    expect(summary.svg).toContain('width="904" height="232"');
+    expect(summary.description).not.toMatch(/0 hours|new authors|new genres/);
+  });
+
+  it('keeps quarterly labels, long titles, escaped names and every cover-wall entry', () => {
+    const title = 'An extraordinarily long book title about a library beyond the stars & the sea <volume one>';
+    const entries = Array.from({ length: 25 }, (_, i) => ({ ...read, id: `r${i}`, finishedAt: '2026-01-12',
+      work: { ...read.work, title: `${title} ${i}`, authors: ['Mira & Cass'], genres: ['Fantasy'] } }));
+    const stats = buildRecap(entries, { year: 2026, quarter: 1 });
+    const cards = buildCards(stats, ripple);
+    expect(cards.filter((card) => card.id.startsWith('covers-'))).toHaveLength(3);
+    expect(cards.at(-1)?.svg).toContain('Q1 2026 recap.');
+    expect(cards.find((card) => card.id === 'authors')?.svg).toContain('Mira &amp; Cass');
+    expect(cards.filter((card) => card.id.startsWith('covers-')).flatMap((card) => card.description.split('. '))).toHaveLength(25);
+    expect(cards.every((card) => !card.svg.includes('<volume one>'))).toBe(true);
+    for (const theme of themes.slice(0, 2)) expect(buildCards(stats, theme).at(-1)?.svg).not.toContain('<linearGradient');
+  });
+});

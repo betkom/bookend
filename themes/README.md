@@ -1,12 +1,29 @@
 # Recap themes
 
 Cards are SVGs rendered locally to 1080 × 1920 PNGs. The initial themes are
-`paper/theme.json` (Playful) and `midnight/theme.json` (Ink).
+`paper/theme.json` (Playful), `midnight/theme.json` (Ink), and
+`ripple/theme.json` (Ripple).
+
+Ripple takes inspiration from the supplied Duolingo year-in-review reference:
+a blue-to-cyan sky, translucent elliptical layers, a central summary total,
+and white mini-cards for positive summary and discovery stats. It uses Bookend's
+existing Inter typography and doesn't include the reference's branding or mascot.
+Other card types use a white content panel so text and covers remain readable.
 
 To add a palette, copy a theme folder and change `id`, `name`, `background`, `surface`, `ink`,
 `accent`, `muted` and `line`. Use hex colours with enough text contrast. Import
 it and add it to `themes` in `app/src/recap/cards.ts`. Layout templates live in that
 file and share XML escaping, wrapping and cover-wall pagination.
+
+Set `backgroundStyle` to `ripple` to opt into the layered background and mini-card
+layouts. `gradientTop`, `gradientMiddle`, `highlight` and `headerInk` customise that
+treatment; the existing colour fields still control surfaces, stats and labels.
+The original theme IDs and their flat layouts remain unchanged. Mini-cards omit
+missing/zero facts and let an odd last tile span both columns. SVG gradients and
+icons are embedded so preview and PNG export use the same artwork offline.
+
+Ripple's embedded icons come from the existing `@radix-ui/react-icons` dependency.
+Their MIT notice is retained in `ripple/RADIX-LICENSE.txt`.
 
 Check every available card type with long titles, sparse metadata, a large cover
 wall, and both full-year and quarterly periods. Cards are assembled dynamically:

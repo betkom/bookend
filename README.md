@@ -50,7 +50,7 @@ importers/
   audible/           audible-cli library snapshot importer + tests
   spotify/           Spotify extended streaming history importer + tests
 fixtures/<source>/   synthetic exports used as regression tests
-themes/              recap card palettes (Playful, Ink)
+themes/              recap card palettes (Playful, Ink, Ripple)
 ```
 
 ## Design system
@@ -58,7 +58,7 @@ themes/              recap card palettes (Playful, Ink)
 The app follows the supplied Playful reference: a light oat canvas, white cards,
 heavy italic Inter, pill controls, black navigation, and hot magenta actions.
 Inter is bundled locally and embedded into exported cards. Recaps use Playful
-by default, with an optional Ink palette. See [app/DESIGN.md](app/DESIGN.md) for
+by default, with optional Ink and Ripple themes. See [app/DESIGN.md](app/DESIGN.md) for
 shared tokens, responsive rules, and font licensing.
 
 ## Reads
@@ -231,7 +231,7 @@ opened online and reused offline. Confirmed image 404s trigger a lookup for anot
 work or edition. Missing URLs are remembered so they are not retried every visit;
 temporary network errors do not discard covers. ISBNs without catalogue artwork
 are not used to invent cover URLs. Books without available art use title
-placeholders and appear in **Review missing book details**. Two palettes ship initially;
+placeholders and appear in **Review missing book details**. Three themes are available;
 see [themes/README.md](themes/README.md) to add another.
 
 Recaps play as a sequence of portrait story cards, with a full-screen viewer,
