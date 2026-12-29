@@ -47,12 +47,14 @@ describe('Audible library lifecycle', () => {
     const first = await importFile(db, audibleImporter, file(false), 'first.json');
     const second = await importFile(db, audibleImporter, file(true, { runtime_length_min: 120 }), 'second.json');
     expect((await records(db)).filter((record) => record.id === 'audible:B1')).toHaveLength(1);
-    expect((await records(db)).find((record) => record.id === 'audible:B1')?.status).toBe('needs-review');
+    expect(second.batch.itemCount).toBe(0);
+    expect(await db.libraryItems.count()).toBe(1);
+    expect((await records(db)).find((record) => record.id === 'audible:B1')?.status).toBe('not-started');
     await saveReadingReview(db, 'audible:B1', 'finished', '2026-06-10', '');
     const entry = (await entries(db)).find((entry) => entry.id === 'audible:B1')!;
     expect(entry).toMatchObject({ finishedAt: '2026-06-10T12:00:00.000Z', sources: ['audible'], genres: ['Fantasy'] });
     expect(entryMinutes(entry)).toBeUndefined();
-    expect(entryRuntime(entry)).toBe(120);
+    expect(entryRuntime(entry)).toBe(90);
     expect(buildRecap([entry], { year: 2026 }).total).toBe(1);
     expect(buildRecap([entry], { year: 2020 }).total).toBe(0);
     await undoBatch(db, second.batch.id);
@@ -64,44 +66,51 @@ describe('Audible library lifecycle', () => {
     expect((await records(db)).map((record) => record.work.id)).toEqual([manual.work.id]);
   });
 
-  it('uses timestamps rather than UUID or array order to select the newest snapshot', () => {
+  it('uses timestamps rather than UUID or array order to select the earliest snapshot', () => {
     const item = { source: 'audible', asin: 'B1', title: 'Book', authors: [], narrators: [], genres: [] } as const;
     const newer = { ...item, id: 'a', batchId: 'a-new', percentComplete: 50 } as unknown as LibraryItem;
     const older = { ...item, id: 'z', batchId: 'z-old', percentComplete: 0 } as unknown as LibraryItem;
     const batches = [{ id: 'a-new', importedAt: '2026-02-01T00:00:00.000Z' }, { id: 'z-old', importedAt: '2026-01-01T00:00:00.000Z' }];
-    expect(audibleBooks([newer, older], batches)).toEqual([newer]);
+    expect(audibleBooks([newer, older], batches)).toEqual([older]);
   });
 
-  it('orders rapid imports consistently even within the same millisecond', async () => {
+  it('stores only one copy when imports race within the same millisecond', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
     const db = make();
-    const first = await importFile(db, audibleImporter, file(false), 'first.json');
-    const second = await importFile(db, audibleImporter, file(true), 'second.json');
-    expect(second.batch.importedAt > first.batch.importedAt).toBe(true);
-    expect((await records(db))[0].audible?.isFinished).toBe(true);
+    const results = await Promise.all([
+      importFile(db, audibleImporter, file(false), 'first.json'),
+      importFile(db, audibleImporter, file(true), 'second.json'),
+    ]);
+    expect(results.map(({ batch }) => batch.itemCount).sort()).toEqual([0, 1]);
+    expect(await db.importBatches.count()).toBe(1);
+    const saved = (await records(db))[0].audible!;
+    expect(saved.batchId).toBe(results.find(({ batch }) => batch.itemCount === 1)?.batch.id);
+    expect(saved.isFinished).toBe(saved.batchId === results[1].batch.id);
   });
 
-  it('refreshes imported metadata, preserves reviewed matches and manual runtime, and omits unsafe covers', async () => {
+  it('preserves original metadata, reviewed matches and manual runtime, and omits unsafe covers', async () => {
     const db = make();
     await importFile(db, audibleImporter, file(false, { cover_url: 'https://example.com/untrusted.jpg' }), 'first.json');
     expect((await records(db))[0].coverUrls).toEqual([]);
     const next = await importFile(db, audibleImporter, file(false, { title: 'Revised title', authors: 'New Author', narrators: 'New Narrator', runtime_length_min: 100 }), 'next.json');
-    expect(await db.works.get('audible:B1')).toMatchObject({ title: 'Revised title', authors: ['New Author'] });
-    await chooseBookMetadata(db, 'audible:B1:audio', { title: 'Matched title', authors: ['New Author'], openLibraryWorkId: 'OL1W', coverUrl: 'https://covers.openlibrary.org/b/id/42-M.jpg' });
+    expect(await db.works.get('audible:B1')).toMatchObject({ title: 'A Clock Garden', authors: ['Ada Rowan'] });
+    await chooseBookMetadata(db, 'audible:B1:audio', { title: 'Matched title', authors: ['Ada Rowan'], openLibraryWorkId: 'OL1W', coverUrl: 'https://covers.openlibrary.org/b/id/42-M.jpg' });
     await db.editions.update('audible:B1:audio', { durationMinutes: 150, durationSource: 'manual' });
     await importFile(db, audibleImporter, file(true, { cover_url: 'https://m.media-amazon.com/images/I/new.jpg' }), 'latest.json');
-    expect(await db.works.get('audible:B1')).toMatchObject({ title: 'Revised title', authors: ['New Author'], openLibraryWorkId: 'OL1W', coverUrl: 'https://covers.openlibrary.org/b/id/42-M.jpg' });
+    expect(await db.works.get('audible:B1')).toMatchObject({ title: 'A Clock Garden', authors: ['Ada Rowan'], openLibraryWorkId: 'OL1W', coverUrl: 'https://covers.openlibrary.org/b/id/42-M.jpg' });
     expect(await db.editions.get('audible:B1:audio')).toMatchObject({ durationMinutes: 150, durationSource: 'manual' });
     await undoBatch(db, next.batch.id);
     expect(await db.editions.get('audible:B1:audio')).toMatchObject({ durationMinutes: 150, durationSource: 'manual' });
   });
 
-  it('removes stale source runtime when an older snapshot has none, and keeps missing covers suppressed', async () => {
+  it('keeps an unknown original runtime and suppresses missing covers', async () => {
     const db = make();
     const cover = 'https://m.media-amazon.com/images/I/synthetic.jpg';
     await importFile(db, audibleImporter, file(false, { runtime_length_min: null, cover_url: cover }), 'first.json');
     const second = await importFile(db, audibleImporter, file(false, { cover_url: cover }), 'second.json');
+    expect(second.batch.itemCount).toBe(0);
+    expect((await db.editions.get('audible:B1:audio'))?.durationMinutes).toBeUndefined();
     await db.works.update('audible:B1', { missingCoverUrls: [cover], coverUrl: undefined });
     await prepareAudibleBooks(db);
     expect((await records(db))[0].coverUrls).toEqual([]);

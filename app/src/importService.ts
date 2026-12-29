@@ -1,6 +1,8 @@
-import type { AudibleLibraryItem, BookFormat, Importer, RawEvent } from '@importers/types';
+import { ImportError, type AudibleLibraryItem, type BookFormat, type Importer, type RawEvent } from '@importers/types';
 import { type BookendDB, type Edition, type ImportBatch, type ReadingEvent, type Work, newId } from './db';
 import { prepareAudibleBooks } from './audible';
+import { matchesExistingRead, newImportEvidence } from './importMatching';
+import { loadReadsData } from './reads';
 
 export async function sha256(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -29,22 +31,40 @@ export async function importFile(db: BookendDB, importer: Importer, text: string
     itemCount: libraryItems?.length,
     contentHash: await sha256(text),
   };
-  await storeBatch(db, batch, events, libraryItems ?? []);
+  const skipped = await storeBatch(db, batch, events, libraryItems ?? []);
+  if (skipped) {
+    const label = libraryItems ? 'library book' : 'event';
+    warnings.push(`Skipped ${skipped} duplicate ${label}${skipped === 1 ? '' : 's'}. Kept the original entries.`);
+  }
   return { batch, warnings };
 }
 
 async function storeBatch(db: BookendDB, batch: ImportBatch, events: (RawEvent & { editionId?: string | null })[], libraryItems: AudibleLibraryItem[] = []) {
-  const rows: ReadingEvent[] = events.map((e) => ({ ...e, id: newId(), batchId: batch.id, editionId: e.editionId ?? null }));
-  await db.transaction('rw', [db.importBatches, db.events, db.libraryItems, db.works, db.editions], async () => {
-    if (batch.source === 'audible') {
-      // IndexedDB keys are random UUIDs. Keep snapshot order even for imports in the same millisecond.
-      const latest = await db.importBatches.orderBy('importedAt').last();
-      if (latest && batch.importedAt <= latest.importedAt) batch.importedAt = new Date(Date.parse(latest.importedAt) + 1).toISOString();
+  const originalCount = events.length + libraryItems.length;
+  let rows: ReadingEvent[] = events.map((e) => ({ ...e, id: newId(), batchId: batch.id, editionId: e.editionId ?? null }));
+  return db.transaction('rw', [db.importBatches, db.events, db.libraryItems, db.works, db.editions, db.reads], async () => {
+    if (batch.source === 'paper') {
+      const event = rows[0];
+      const previous = await db.events.where('editionId').equals(event.editionId!).and((other) =>
+        other.type === event.type && other.timestamp.slice(0, 10) === event.timestamp.slice(0, 10)).first();
+      if (previous) throw new ImportError('This date is already recorded for this book.');
+    } else {
+      const accepted = newImportEvidence(await loadReadsData(db), rows, libraryItems);
+      rows = accepted.events;
+      libraryItems = accepted.libraryItems;
+      batch.eventCount = rows.length;
+      if (batch.itemCount !== undefined) batch.itemCount = libraryItems.length;
     }
+    const skipped = originalCount - rows.length - libraryItems.length;
+    if (!rows.length && !libraryItems.length) return skipped;
     await db.importBatches.add(batch);
     await db.events.bulkAdd(rows);
-    if (libraryItems.length) await db.libraryItems.bulkAdd(libraryItems.map((item) => ({ ...item, id: newId(), batchId: batch.id, source: 'audible' as const })));
-    if (batch.source === 'audible') await prepareAudibleBooks(db);
+    if (libraryItems.length) {
+      const added = libraryItems.map((item) => ({ ...item, id: newId(), batchId: batch.id, source: 'audible' as const }));
+      await db.libraryItems.bulkAdd(added);
+      await prepareAudibleBooks(db, added);
+    }
+    return skipped;
   });
 }
 
@@ -95,7 +115,10 @@ const toIso = (d: string) => (d.length === 10 ? new Date(d + 'T12:00:00').toISOS
  * start/finish dates as events in a new 'paper' batch (so the entry can be undone).
  */
 export async function addPaperBook(db: BookendDB, input: PaperBookInput): Promise<{ work: Work; edition: Edition; batch: ImportBatch }> {
-  return db.transaction('rw', [db.works, db.editions, db.events, db.importBatches], async () => {
+  return db.transaction('rw', [db.works, db.editions, db.events, db.importBatches, db.libraryItems, db.reads], async () => {
+    if (matchesExistingRead(await loadReadsData(db), input)) {
+      throw new ImportError('This read is already in your library. The original entry was kept.');
+    }
     let work = input.openLibraryWorkId
       ? await db.works.where('openLibraryWorkId').equals(input.openLibraryWorkId).first()
       : undefined;

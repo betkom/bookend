@@ -46,6 +46,7 @@ type LoanEvent = RawEvent & { id?: string };
 const HOUR = 60 * 60 * 1000;
 
 const VALID_BORROW_TYPES = ['borrowed', 'renewed', 'returned'];
+export const isLoanEvent = (event: RawEvent) => event.source === 'libby' && VALID_BORROW_TYPES.includes(event.type);
 
 export function loanKey(e: RawEvent): string {
   if (e.sourceItemId) return `id:${e.sourceItemId}`;
@@ -69,7 +70,7 @@ function finish(loan: Omit<Loan, 'status' | 'durationDays'>): Loan {
 /** Group Libby events into loans, oldest first. Non-Libby events are ignored. */
 export function libbyLoans(events: LoanEvent[]): Loan[] {
   const sorted = events
-    .filter((e) => e.source === 'libby' && VALID_BORROW_TYPES.includes(e.type))
+    .filter(isLoanEvent)
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
   const open = new Map<string, Omit<Loan, 'status' | 'durationDays'>>();

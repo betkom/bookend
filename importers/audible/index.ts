@@ -56,12 +56,15 @@ export const audibleImporter: Importer = {
     const items = new Map<string, AudibleLibraryItem>();
     for (const [index, value] of rows.entries()) {
       const row = isRow(value) ? value : {};
-      const asin = str(row.asin), title = str(row.title);
+      const asin = str(row.asin).toUpperCase(), title = str(row.title);
       if (!asin || !title) { warnings.push(`Row ${index + 1}: missing ASIN or title; skipped.`); continue; }
+      if (items.has(asin)) {
+        warnings.push(`Row ${index + 1}: repeated ASIN; kept the first row for this book.`);
+        continue;
+      }
       const runtime = number(row.runtime_length_min), progress = number(row.percent_complete);
       if (runtime !== undefined && (!Number.isFinite(runtime) || runtime <= 0)) warnings.push(`Row ${index + 1}: invalid runtime omitted.`);
       if (progress !== undefined && (!Number.isFinite(progress) || progress < 0 || progress > 100)) warnings.push(`Row ${index + 1}: invalid progress omitted.`);
-      if (items.has(asin)) warnings.push(`Row ${index + 1}: repeated ASIN; kept the last row for this book.`);
       items.set(asin, {
         asin, title, subtitle: str(row.subtitle) || undefined,
         authors: names(row.authors), narrators: names(row.narrators), genres: names(row.genres),
