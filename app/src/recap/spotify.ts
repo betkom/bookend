@@ -12,11 +12,15 @@ export interface SpotifyBook {
   editionId: string;
 }
 
+export const spotifyPlayKey = (event: ReadingEvent) => JSON.stringify([event.timestamp, event.value, event.extra?.chapterUri ?? event.extra?.chapterTitle]);
+export const isSpotifyPlay = (event: ReadingEvent) => event.source === 'spotify' && event.type === 'listened'
+  && Number.isFinite(event.value) && event.value! > 0;
+
 /** One audiobook across the imported history, including overlapping export files. */
 export function spotifyBooks(events: ReadingEvent[]): SpotifyBook[] {
   const groups = new Map<string, ReadingEvent[]>();
   for (const event of events) {
-    if (event.source !== 'spotify' || event.type !== 'listened' || !Number.isFinite(event.value) || event.value! <= 0) continue;
+    if (!isSpotifyPlay(event)) continue;
     const key = event.sourceItemId || JSON.stringify([event.rawTitle, event.rawAuthor]);
     const group = groups.get(key) ?? [];
     group.push(event); groups.set(key, group);
@@ -27,7 +31,7 @@ export function spotifyBooks(events: ReadingEvent[]): SpotifyBook[] {
     // Identical plays within one export retain their multiplicity.
     const plays = new Map<string, Map<string, number>>();
     for (const event of group) {
-      const fingerprint = JSON.stringify([event.timestamp, event.value, event.extra?.chapterUri ?? event.extra?.chapterTitle]);
+      const fingerprint = spotifyPlayKey(event);
       const batches = plays.get(fingerprint) ?? new Map<string, number>();
       batches.set(event.batchId, (batches.get(event.batchId) ?? 0) + 1);
       plays.set(fingerprint, batches);

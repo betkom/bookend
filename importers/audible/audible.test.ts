@@ -44,9 +44,9 @@ describe('audible-cli importer', () => {
     expect(result.libraryItems?.[1].percentComplete).toBe(0);
   });
 
-  it('deduplicates ASINs within a snapshot, keeping the last row', () => {
-    const result = audibleImporter.parse('[{"asin":"B1","title":"First"},{"asin":"B1","title":"Revised"}]', 'library.json');
-    expect(result.libraryItems?.map((item) => item.title)).toEqual(['Revised']);
+  it('deduplicates ASINs within a snapshot, keeping the first row', () => {
+    const result = audibleImporter.parse('[{"asin":"B1","title":"First"},{"asin":"b1","title":"Revised"}]', 'library.json');
+    expect(result.libraryItems?.map((item) => item.title)).toEqual(['First']);
     expect(result.warnings[0]).toMatch(/repeated ASIN/);
   });
 

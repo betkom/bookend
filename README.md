@@ -84,8 +84,41 @@ history; a saved-review notice keeps Undo available when a book leaves the list.
 Undated manual entries are linked to their entry batches and survive backup/restore;
 undoing an entry removes it from Reads. Older undated entries are recovered only
 when their saved title identifies a single paper edition. Ambiguous legacy entries
-are not guessed. Separate recorded rereads remain separate; cross-source merging
-is not yet supported.
+are not guessed.
+
+## Duplicate imports and rereads
+
+Bookend keeps the first entry for a reading occasion, including when the same
+book appears in another file, another source or the same batch. It compares
+source IDs, Open Library work IDs, normalized ISBNs, or normalized titles and
+authors. When an author is missing, the title alone can match.
+
+A start date, Libby borrow date or first Spotify play identifies the occasion
+by UTC calendar day. Different days keep separate rereads. If a start is missing,
+Bookend compares finish or return dates when both are available. Otherwise it
+uses the book identity alone. A saved review can give an Audible book a start
+date. Purchase and library dates never count as starts.
+
+A later Libby return can complete an open loan. Spotify files can add new plays
+to a known URI. Repeated events are skipped, and a file that adds nothing creates
+no undo entry. Undoing a mixed import removes only its new evidence.
+
+### Clean up older imports
+
+Open **Data → Duplicate imports → Check for duplicates** in the browser and
+profile that hold your library. The preview counts events, Audible books and
+undated manual entries across affected batches. It makes no changes.
+
+Choose **Download backup**, then **Remove duplicates** and confirm. Bookend
+replays imports by their saved import time and uses the same matching rules as
+new imports. It keeps separate dated rereads, catalogue metadata and import
+history. It skips batches with uncertain ordering or evidence needed by a
+saved review. An Audible review can stay linked to the first copy of its ASIN.
+
+Cleanup runs in one transaction. If your data changes after the preview,
+check again. You can repeat the check after cleanup. To reverse the cleanup,
+use **Data → Backup → Restore from file** with the downloaded backup. This
+replaces the whole library, including any changes made since the backup.
 
 ## Audible imports
 
@@ -95,7 +128,7 @@ Install the Python [audible-cli](https://github.com/mkb79/audible-cli), run `aud
 audible library export --format json --output audible-library.json
 ```
 
-Choose **Audible** in Import and select that file. JSON is recommended; CSV and TSV also work. Bookend receives the exported library, not your login or CLI authentication file. The import includes unread, partly listened and marked-finished titles. Audible's progress and finished flag are evidence for review; they do not establish a reading date or measured listening time. Confirm a status and enter dates in Reads or Recap to include a book in a dated recap. Reimporting a changed library refreshes its evidence without duplicating books. You can undo each import in Data. Do not put real exports in the repository.
+Choose **Audible** in Import and select that file. JSON is recommended; CSV and TSV also work. Bookend receives the exported library, not your login or CLI authentication file. The import includes unread, partly listened and marked-finished titles. Audible's progress and finished flag are evidence for review; they do not establish a reading date or measured listening time. Confirm a status and enter dates in Reads or Recap to include a book in a dated recap. Reimporting a changed library adds new titles and preserves the original evidence for existing books. You can undo saved imports in Data. Do not put real exports in the repository.
 
 Books appear immediately in **Reads → Audible → Undated**. Expand a book to see
 its Audible flag and reported percentage, ASIN, subtitle, narrators, series,
@@ -107,14 +140,12 @@ Status reviews in Reads and Recap show **Purchased** when the export supplies a
 purchase date, as a reference while entering reading dates. The purchase date
 does not fill in the start or finish date.
 
-Snapshots are matched by ASIN. The newest imported evidence for each book wins;
-undoing it restores the previous snapshot and keeps your explicit review while
-another import still contains the book. Removing its last import removes its
-review. Source runtime takes priority over catalogue estimates; manually entered
+Bookend keeps the first row for each ASIN, including repeated rows within one
+export. Removing a book’s last import removes its review. Source runtime takes priority over catalogue estimates; manually entered
 runtime and reviewed catalogue matches are preserved. Audible covers also work
 in recap cards and are cached after loading. Backups include all snapshots and
-reviews; older Bookend backups remain supported. Cross-source merging and separate
-Audible rereads are not yet supported.
+reviews; older Bookend backups remain supported. Audible exports lack separate
+reading occasions for rereads of the same ASIN.
 
 The importer has been checked against a real library export, including nullable
 runtime/progress fields and finished flags that disagree with percentages.

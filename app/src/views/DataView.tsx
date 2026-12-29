@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { undoBatch } from '../importService';
 import { exportBackup, restoreBackup } from '../backup';
+import { previewDuplicateCleanup } from '../duplicateCleanup';
 
 export function DataView() {
   const batches = useLiveQuery(() => db.importBatches.orderBy('importedAt').reverse().toArray(), []);
@@ -11,6 +12,37 @@ export function DataView() {
     [],
   );
   const [message, setMessage] = useState('');
+  const [preview, setPreview] = useState<Awaited<ReturnType<typeof previewDuplicateCleanup>>>();
+  const [cleanupMessage, setCleanupMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function checkDuplicates() {
+    setBusy(true);
+    setPreview(undefined);
+    setCleanupMessage('');
+    try {
+      setPreview(await previewDuplicateCleanup(db));
+    } catch (e) {
+      setCleanupMessage(e instanceof Error ? e.message : 'Could not check for duplicates.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeDuplicates() {
+    if (!preview?.batches) return;
+    if (!confirm('Remove the duplicates shown in this preview from Bookend in this browser? Restore a backup to reverse this change.')) return;
+    setBusy(true);
+    setPreview(undefined);
+    try {
+      await preview.apply();
+      setCleanupMessage('Duplicates removed. Your import history is available below.');
+    } catch (e) {
+      setCleanupMessage(e instanceof Error ? e.message : 'Could not remove duplicates.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function download() {
     const backup = await exportBackup(db);
@@ -66,6 +98,29 @@ export function DataView() {
       </div>
 
       <div className="card">
+        <h3>Duplicate imports</h3>
+        <p className="small">Check this browser for duplicate entries. Bookend keeps the earliest import and separate dated rereads.</p>
+        <button disabled={busy} onClick={checkDuplicates}>Check for duplicates</button>
+        {preview && (
+          <div className="notice warn" role="status">
+            {preview.batches ? (
+              <>
+                <p>Ready to remove {preview.events} events, {preview.libraryItems} library books and {preview.undated} undated entries across {preview.batches} imports.</p>
+                <p className="small">Download a backup before continuing. Restore it from the Backup section to reverse this cleanup.</p>
+                <div className="row">
+                  <button onClick={download}>Download backup</button>
+                  <button className="danger" disabled={busy} onClick={removeDuplicates}>Remove duplicates</button>
+                  <button onClick={() => setPreview(undefined)}>Cancel</button>
+                </div>
+              </>
+            ) : <p>No duplicates ready to remove.</p>}
+            {preview.protectedCount > 0 && <p className="small">Kept {preview.protectedCount} possible duplicates because of saved reviews or uncertain import order.</p>}
+          </div>
+        )}
+        {cleanupMessage && <p role="status" className="small">{cleanupMessage}</p>}
+      </div>
+
+      <div className="card">
         <h3>Imports</h3>
         {!batches?.length && <p className="muted small">No imports yet.</p>}
         <ul className="batches">
@@ -76,6 +131,7 @@ export function DataView() {
                 <span className="muted small">
                   {' '}
                   · {new Date(b.importedAt).toLocaleString()} · {b.itemCount !== undefined ? `${b.itemCount} library books` : `${b.eventCount} events`}
+                  {b.duplicatesRemoved ? ` · ${b.duplicatesRemoved} duplicates removed` : ''}
                 </span>
               </span>
               <button className="link danger" onClick={() => undo(b.id, b.fileName)}>

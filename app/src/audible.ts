@@ -4,15 +4,15 @@ import { reviewDates } from './recap/reviewDates';
 
 export const audibleId = (asin: string) => `audible:${asin}`;
 
-/** A library file is a snapshot; later imports replace evidence for the same ASIN. */
+/** Older backups can contain several snapshots. Keep the first imported evidence. */
 export function audibleBooks(items: LibraryItem[], batches: Pick<ImportBatch, 'id' | 'importedAt'>[] = []): LibraryItem[] {
   const dates = new Map(batches.map((batch) => [batch.id, batch.importedAt]));
-  const latest = new Map<string, LibraryItem>();
+  const first = new Map<string, LibraryItem>();
   for (const item of items) {
-    const previous = latest.get(item.asin);
-    if (!previous || (dates.get(item.batchId) ?? '') >= (dates.get(previous.batchId) ?? '')) latest.set(item.asin, item);
+    const previous = first.get(item.asin);
+    if (!previous || (dates.get(item.batchId) ?? '') < (dates.get(previous.batchId) ?? '')) first.set(item.asin, item);
   }
-  return [...latest.values()];
+  return [...first.values()];
 }
 
 export const audibleEvidenceLabel = (item: LibraryItem) => [
@@ -32,9 +32,9 @@ export async function confirmAudibleBook(db: BookendDB, asin: string, status: Re
 }
 
 /** Prepare metadata immediately, without inventing dated reading/listening events. */
-export async function prepareAudibleBooks(db: BookendDB): Promise<void> {
+export async function prepareAudibleBooks(db: BookendDB, added?: LibraryItem[]): Promise<void> {
   await db.transaction('rw', [db.libraryItems, db.importBatches, db.works, db.editions], async () => {
-    const items = audibleBooks(await db.libraryItems.toArray(), await db.importBatches.toArray());
+    const items = added ?? audibleBooks(await db.libraryItems.toArray(), await db.importBatches.toArray());
     for (const item of items) {
       const id = audibleId(item.asin), editionId = `${id}:audio`;
       const work = await db.works.get(id);

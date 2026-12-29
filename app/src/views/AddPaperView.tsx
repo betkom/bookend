@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { BookFormat } from '@importers/types';
+import { ImportError, type BookFormat } from '@importers/types';
 import { Select } from '../components/Select';
 import { db } from '../db';
 import { addPaperBook } from '../importService';
@@ -266,8 +266,8 @@ function PaperDetails({ book, onBack, onSaved }: { book: BookCandidate; onBack: 
       });
       onSaved();
     } catch (e) {
-      console.error(e);
-      setError('Could not save the book.');
+      if (!(e instanceof ImportError)) console.error(e);
+      setError(e instanceof ImportError ? e.message : 'Could not save the book.');
       setSaving(false);
     }
   }

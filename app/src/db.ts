@@ -37,7 +37,7 @@ export interface Edition {
   narrators?: string[];
 }
 
-/** One raw fact from an importer. Never edited or deleted after import (except by undoing its batch). */
+/** One raw fact from an importer. Undo and confirmed duplicate cleanup can remove evidence. */
 export interface ReadingEvent {
   id: string;
   batchId: string;
@@ -87,6 +87,8 @@ export interface ImportBatch {
   importedAt: string;
   eventCount: number;
   itemCount?: number;
+  /** Retain the import history even if cleanup removed all its evidence. */
+  duplicatesRemoved?: number;
   /** Manual catalogue entry, including books with no reading dates. */
   editionId?: string;
   /** SHA-256 of the file text, used to warn about importing the same file twice. */

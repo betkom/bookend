@@ -91,7 +91,7 @@ export function readingRecords(data: ReadsData): ReadingRecord[] {
     const item = record(data, event.id, [event], data.editions.find((edition) => edition.id === event.editionId));
     result.push({ ...item, startedAt: event.timestamp, activityAt: event.timestamp });
   }
-  for (const batch of data.batches.filter((batch) => batch.source === 'paper' && batch.eventCount === 0)) {
+  for (const batch of data.batches.filter((batch) => batch.source === 'paper' && batch.eventCount === 0 && !batch.duplicatesRemoved)) {
     let edition = batch.editionId ? data.editions.find((edition) => edition.id === batch.editionId) : undefined;
     if (!batch.editionId && batch.fileName.startsWith('Manual entry: ')) {
       const title = batch.fileName.slice('Manual entry: '.length);
